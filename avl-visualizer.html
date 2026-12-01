@@ -1,0 +1,1681 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>AVL Tree Studio — Step-by-Step Rotation Visualizer</title>
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+	<style>
+		:root {
+			--bg-canvas: #f5f5f7;
+			--bg-card: #ffffff;
+			--bg-subtle: #f2f2f7;
+			--text-primary: #1d1d1f;
+			--text-secondary: #6e6e73;
+			--text-muted: #86868b;
+			--border-light: rgba(0, 0, 0, 0.08);
+			--apple-blue: #0071e3;
+			--apple-blue-hover: #0077ed;
+			--apple-green: #34c759;
+			--apple-orange: #ff9500;
+			--apple-red: #ff3b30;
+			--apple-purple: #af52de;
+			--shadow-card: 0 4px 24px rgba(0, 0, 0, 0.045);
+			--radius-lg: 18px;
+			--radius-md: 12px;
+		}
+
+		* {
+			box-sizing: border-box;
+		}
+
+		body {
+			background-color: var(--bg-canvas);
+			color: var(--text-primary);
+			font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+				"Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+			-webkit-font-smoothing: antialiased;
+			margin: 0;
+			padding: 0;
+		}
+
+		/* Top Header */
+		.app-header {
+			background: rgba(255, 255, 255, 0.82);
+			backdrop-filter: saturate(180%) blur(20px);
+			-webkit-backdrop-filter: saturate(180%) blur(20px);
+			border-bottom: 1px solid var(--border-light);
+			position: sticky;
+			top: 0;
+			z-index: 100;
+		}
+
+		.brand-title {
+			font-size: 1.15rem;
+			font-weight: 600;
+			letter-spacing: -0.02em;
+			color: var(--text-primary);
+		}
+
+		.brand-sub {
+			font-size: 0.8rem;
+			color: var(--text-secondary);
+		}
+
+		/* Cards */
+		.apple-card {
+			background: var(--bg-card);
+			border: 1px solid var(--border-light);
+			border-radius: var(--radius-lg);
+			box-shadow: var(--shadow-card);
+		}
+
+		/* Form Controls */
+		.form-control,
+		.form-select {
+			border-radius: 10px;
+			border: 1px solid rgba(0, 0, 0, 0.12);
+			background-color: #fbfbfd;
+			font-size: 0.9rem;
+			padding: 0.48rem 0.75rem;
+			transition: border-color 0.2s, box-shadow 0.2s;
+		}
+
+		.form-control:focus,
+		.form-select:focus {
+			border-color: var(--apple-blue);
+			box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.16);
+			background-color: #ffffff;
+		}
+
+		/* Apple-style Buttons */
+		.btn-apple {
+			border-radius: 10px;
+			font-weight: 500;
+			font-size: 0.875rem;
+			padding: 0.48rem 0.95rem;
+			border: none;
+			transition: all 0.18s ease;
+		}
+
+		.btn-apple-primary {
+			background-color: var(--apple-blue);
+			color: #fff;
+		}
+
+		.btn-apple-primary:hover:not(:disabled) {
+			background-color: var(--apple-blue-hover);
+			color: #fff;
+			transform: translateY(-0.5px);
+		}
+
+		.btn-apple-secondary {
+			background-color: var(--bg-subtle);
+			color: var(--text-primary);
+		}
+
+		.btn-apple-secondary:hover:not(:disabled) {
+			background-color: #e5e5ea;
+			color: var(--text-primary);
+		}
+
+		.btn-apple-danger {
+			background-color: rgba(255, 59, 48, 0.1);
+			color: var(--apple-red);
+		}
+
+		.btn-apple-danger:hover:not(:disabled) {
+			background-color: rgba(255, 59, 48, 0.18);
+			color: var(--apple-red);
+		}
+
+		.btn-apple:disabled {
+			opacity: 0.42;
+			cursor: not-allowed;
+		}
+
+		.preset-pill {
+			font-size: 0.76rem;
+			font-weight: 500;
+			padding: 0.28rem 0.68rem;
+			border-radius: 999px;
+			background: var(--bg-subtle);
+			color: var(--text-secondary);
+			border: 1px solid transparent;
+			cursor: pointer;
+			transition: all 0.15s ease;
+		}
+
+		.preset-pill:hover {
+			background: #e5e5ea;
+			color: var(--text-primary);
+		}
+
+		/* Step Banner */
+		.step-banner {
+			background: #fbfbfd;
+			border-bottom: 1px solid var(--border-light);
+			border-top-left-radius: var(--radius-lg);
+			border-top-right-radius: var(--radius-lg);
+			padding: 0.9rem 1.25rem;
+		}
+
+		.phase-badge {
+			font-size: 0.7rem;
+			font-weight: 600;
+			letter-spacing: 0.04em;
+			text-transform: uppercase;
+			padding: 0.28rem 0.62rem;
+			border-radius: 999px;
+			display: inline-block;
+		}
+
+		.phase-search {
+			background: rgba(0, 113, 227, 0.12);
+			color: var(--apple-blue);
+		}
+
+		.phase-insert,
+		.phase-balanced {
+			background: rgba(52, 199, 89, 0.14);
+			color: #1f8a3d;
+		}
+
+		.phase-imbalance,
+		.phase-delete {
+			background: rgba(255, 59, 48, 0.12);
+			color: var(--apple-red);
+		}
+
+		.phase-rotate {
+			background: rgba(255, 149, 0, 0.14);
+			color: #b86200;
+		}
+
+		.phase-successor {
+			background: rgba(175, 82, 222, 0.14);
+			color: var(--apple-purple);
+		}
+
+		.phase-info {
+			background: rgba(142, 142, 147, 0.14);
+			color: var(--text-secondary);
+		}
+
+		/* SVG Canvas */
+		.canvas-wrap {
+			position: relative;
+			height: 500px;
+			width: 100%;
+			overflow: hidden;
+			background: radial-gradient(circle at 50% 35%, #ffffff 0%, #fafafa 100%);
+			border-bottom-left-radius: var(--radius-lg);
+			border-bottom-right-radius: var(--radius-lg);
+		}
+
+		#avlSvg {
+			width: 100%;
+			height: 100%;
+			display: block;
+		}
+
+		.node-group {
+			transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+		}
+
+		.edge-line {
+			stroke: #c7c7cc;
+			stroke-width: 2.2;
+			fill: none;
+			transition: all 0.3s ease;
+		}
+
+		.edge-highlight-blue {
+			stroke: var(--apple-blue);
+			stroke-width: 3;
+		}
+
+		.edge-highlight-orange {
+			stroke: var(--apple-orange);
+			stroke-width: 3;
+			stroke-dasharray: 6 4;
+		}
+
+		.edge-highlight-green {
+			stroke: var(--apple-green);
+			stroke-width: 3;
+		}
+
+		.edge-detached {
+			stroke: #d1d1d6;
+			stroke-width: 2;
+			stroke-dasharray: 5 5;
+		}
+
+		.legend-bar {
+			position: absolute;
+			bottom: 12px;
+			left: 14px;
+			background: rgba(255, 255, 255, 0.88);
+			backdrop-filter: blur(10px);
+			border: 1px solid var(--border-light);
+			border-radius: 10px;
+			padding: 6px 12px;
+			font-size: 0.72rem;
+			color: var(--text-secondary);
+			display: flex;
+			gap: 12px;
+			flex-wrap: wrap;
+			pointer-events: none;
+		}
+
+		.legend-dot {
+			width: 9px;
+			height: 9px;
+			border-radius: 50%;
+			display: inline-block;
+			margin-right: 4px;
+		}
+
+		/* Step Log */
+		.step-log {
+			max-height: 465px;
+			overflow-y: auto;
+			padding: 0.5rem;
+		}
+
+		.step-item {
+			padding: 0.58rem 0.75rem;
+			border-radius: 10px;
+			cursor: pointer;
+			border: 1px solid transparent;
+			transition: background-color 0.15s ease;
+			margin-bottom: 4px;
+		}
+
+		.step-item:hover {
+			background-color: var(--bg-subtle);
+		}
+
+		.step-item.active {
+			background-color: rgba(0, 113, 227, 0.08);
+			border-color: rgba(0, 113, 227, 0.25);
+		}
+
+		.step-num {
+			font-size: 0.72rem;
+			font-weight: 600;
+			color: var(--text-muted);
+			min-width: 26px;
+		}
+
+		.step-item.active .step-num {
+			color: var(--apple-blue);
+		}
+
+		.step-text {
+			font-size: 0.82rem;
+			line-height: 1.35;
+			color: var(--text-primary);
+		}
+
+		/* Scrubber */
+		.form-range::-webkit-slider-thumb {
+			background: var(--apple-blue);
+		}
+
+		.form-range::-moz-range-thumb {
+			background: var(--apple-blue);
+		}
+
+		.stat-pill {
+			background: var(--bg-subtle);
+			border-radius: 10px;
+			padding: 0.45rem 0.7rem;
+			text-align: center;
+		}
+
+		.stat-val {
+			font-weight: 600;
+			font-size: 1rem;
+			color: var(--text-primary);
+		}
+
+		.stat-lbl {
+			font-size: 0.68rem;
+			color: var(--text-muted);
+			text-transform: uppercase;
+			letter-spacing: 0.04em;
+		}
+	</style>
+</head>
+
+<body>
+	<!-- Header -->
+	<header class="app-header py-2 px-3 px-md-4">
+		<div class="container-fluid d-flex flex-wrap align-items-center justify-content-between gap-2">
+			<div>
+				<div class="brand-title">AVL Tree Studio</div>
+				<div class="brand-sub">Granular Insertion, Deletion &amp; Rotation Breakdown</div>
+			</div>
+			<div class="d-flex flex-wrap align-items-center gap-1">
+				<span class="text-muted small me-1 d-none d-sm-inline">Presets:</span>
+				<button class="preset-pill" onclick="loadPreset('30, 20, 10')">LL Case</button>
+				<button class="preset-pill" onclick="loadPreset('10, 20, 30')">RR Case</button>
+				<button class="preset-pill" onclick="loadPreset('30, 10, 20')">LR Case</button>
+				<button class="preset-pill" onclick="loadPreset('10, 30, 20')">RL Case</button>
+				<button class="preset-pill" onclick="loadPreset('40, 20, 60, 10, 30, 50, 70, 25')">Balanced Mix</button>
+				<button class="preset-pill text-danger" onclick="clearAll()">Clear</button>
+			</div>
+		</div>
+	</header>
+
+	<main class="container-fluid px-3 px-md-4 py-3">
+		<!-- Controls Card -->
+		<div class="apple-card p-3 mb-3">
+			<div class="row g-3 align-items-end">
+				<!-- CSV Array Insertion -->
+				<div class="col-lg-4 col-md-6">
+					<label for="csvInput" class="form-label small fw-medium text-secondary mb-1">
+						Insert Array (Comma-Separated Values)
+					</label>
+					<div class="input-group">
+						<input type="text" id="csvInput" class="form-control" placeholder="e.g. 30, 20, 10, 25, 40, 50"
+							value="30, 20, 10, 25, 40, 50, 5" />
+						<button class="btn btn-apple btn-apple-primary" id="buildCsvBtn">
+							Build Steps
+						</button>
+					</div>
+					<div id="inputError" class="text-danger small mt-1 d-none"></div>
+				</div>
+
+				<!-- Single Node Insert / Delete -->
+				<div class="col-lg-3 col-md-6">
+					<label for="singleValInput" class="form-label small fw-medium text-secondary mb-1">
+						Single Operation (on Current Tree)
+					</label>
+					<div class="d-flex gap-2">
+						<input type="number" id="singleValInput" class="form-control" placeholder="Value"
+							style="max-width: 110px" />
+						<button class="btn btn-apple btn-apple-secondary flex-fill" id="insertOneBtn">
+							+ Insert
+						</button>
+						<button class="btn btn-apple btn-apple-danger flex-fill" id="deleteOneBtn">
+							− Delete
+						</button>
+					</div>
+				</div>
+
+				<!-- Playback Controls -->
+				<div class="col-lg-5 col-12">
+					<div class="d-flex flex-wrap align-items-center justify-content-lg-end gap-2">
+						<div class="btn-group" role="group" aria-label="Playback">
+							<button class="btn btn-apple btn-apple-secondary" id="firstBtn" title="First Step">
+								⏮
+							</button>
+							<button class="btn btn-apple btn-apple-secondary" id="prevBtn"
+								title="Previous Step (Left Arrow)">
+								◀ Prev
+							</button>
+							<button class="btn btn-apple btn-apple-primary" id="playPauseBtn" style="min-width: 96px">
+								▶ Start
+							</button>
+							<button class="btn btn-apple btn-apple-secondary" id="nextBtn"
+								title="Next Step (Right Arrow)">
+								Next ▶
+							</button>
+							<button class="btn btn-apple btn-apple-secondary" id="lastBtn" title="Last Step">
+								⏭
+							</button>
+						</div>
+
+						<select id="speedSelect" class="form-select" style="width: auto" title="Playback Speed">
+							<option value="1600">0.5×</option>
+							<option value="1000" selected>1×</option>
+							<option value="600">1.5×</option>
+							<option value="320">2.5×</option>
+						</select>
+					</div>
+
+					<div class="d-flex align-items-center gap-2 mt-2">
+						<input type="range" class="form-range flex-fill mb-0" id="stepScrubber" min="0" max="0"
+							value="0" />
+						<span class="badge rounded-pill text-bg-light border text-secondary" id="stepCounter">
+							0 / 0
+						</span>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- Main Content Grid -->
+		<div class="row g-3">
+			<!-- Left: Visualization Canvas -->
+			<div class="col-lg-8">
+				<div class="apple-card">
+					<div class="step-banner d-flex flex-wrap align-items-center justify-content-between gap-2">
+						<div class="d-flex align-items-center gap-2 flex-wrap">
+							<span id="phaseBadge" class="phase-badge phase-info">READY</span>
+							<span id="stepTitle" class="fw-semibold" style="font-size: 0.95rem">
+								Enter values or choose a preset to begin
+							</span>
+						</div>
+						<div id="rotationPill" class="small fw-medium text-muted"></div>
+					</div>
+
+					<div class="px-3 py-2 bg-white border-bottom small text-secondary" id="stepDetail">
+						Every search comparison, height/balance-factor update, subtree detachment, and pointer rewire is
+						broken down
+						step by step.
+					</div>
+
+					<div class="canvas-wrap">
+						<svg id="avlSvg" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid meet"></svg>
+
+						<div class="legend-bar">
+							<span><span class="legend-dot" style="background: #0071e3"></span>Active / Promote
+								(y)</span>
+							<span><span class="legend-dot" style="background: #ff3b30"></span>Unbalanced / Pivot
+								(z)</span>
+							<span><span class="legend-dot" style="background: #ff9500"></span>Moving Subtree (T₂)</span>
+							<span><span class="legend-dot" style="background: #34c759"></span>Balanced / New Link</span>
+							<span><span class="legend-dot" style="background: #af52de"></span>Inorder Successor</span>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<!-- Right: Stats & Micro-Step Log -->
+			<div class="col-lg-4">
+				<div class="apple-card p-3 mb-3">
+					<div class="row g-2">
+						<div class="col-4">
+							<div class="stat-pill">
+								<div class="stat-val" id="statNodes">0</div>
+								<div class="stat-lbl">Nodes</div>
+							</div>
+						</div>
+						<div class="col-4">
+							<div class="stat-pill">
+								<div class="stat-val" id="statHeight">0</div>
+								<div class="stat-lbl">Height</div>
+							</div>
+						</div>
+						<div class="col-4">
+							<div class="stat-pill">
+								<div class="stat-val" id="statRootBf">0</div>
+								<div class="stat-lbl">Root BF</div>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<div class="apple-card">
+					<div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center">
+						<span class="fw-semibold small">Micro-Step Breakdown</span>
+						<span class="text-muted" style="font-size: 0.74rem">Click any step to jump</span>
+					</div>
+					<div class="step-log" id="stepLog">
+						<div class="text-center text-muted small py-4">No steps generated yet.</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</main>
+
+	<script>
+		// =========================================================================
+		// AVL Tree Data Structures & Snapshot Helpers
+		// =========================================================================
+		let nextNodeId = 1;
+
+		function createNode(val) {
+			return {
+				id: nextNodeId++,
+				val,
+				height: 1,
+				bf: 0,
+				left: null,
+				right: null,
+			};
+		}
+
+		function h(node) {
+			return node ? node.height : 0;
+		}
+
+		function calcBf(node) {
+			return node ? h(node.left) - h(node.right) : 0;
+		}
+
+		function updateMetrics(node) {
+			if (!node) return;
+			node.height = 1 + Math.max(h(node.left), h(node.right));
+			node.bf = calcBf(node);
+		}
+
+		function cloneTree(node) {
+			if (!node) return null;
+			return {
+				id: node.id,
+				val: node.val,
+				height: node.height,
+				bf: node.bf,
+				left: cloneTree(node.left),
+				right: cloneTree(node.right),
+			};
+		}
+
+		function countNodes(node) {
+			if (!node) return 0;
+			return 1 + countNodes(node.left) + countNodes(node.right);
+		}
+
+		// =========================================================================
+		// Step Recorder
+		// =========================================================================
+		class StepRecorder {
+			constructor() {
+				this.steps = [];
+			}
+
+			add({
+				tree,
+				floating = null,
+				phase = "info",
+				title = "",
+				detail = "",
+				rotationLabel = "",
+				highlights = {}, // nodeId -> { color: 'blue'|'red'|'orange'|'green'|'purple', role: string }
+				edgeHighlights = {}, // "parentId-childId" -> 'blue'|'orange'|'green'|'detached'
+				rotationArc = null, // { nodeId, dir: 'left'|'right' }
+			}) {
+				this.steps.push({
+					tree: cloneTree(tree),
+					floating: floating
+						? {
+							node: cloneTree(floating.node),
+							anchorId: floating.anchorId,
+							side: floating.side, // 'left' | 'right'
+						}
+						: null,
+					phase,
+					title,
+					detail,
+					rotationLabel,
+					highlights: { ...highlights },
+					edgeHighlights: { ...edgeHighlights },
+					rotationArc: rotationArc ? { ...rotationArc } : null,
+				});
+			}
+		}
+
+		// =========================================================================
+		// Granular Rotation Breakdown (4 Sub-Steps per Single Rotation)
+		// =========================================================================
+		function replaceChild(parent, oldChild, newChild) {
+			if (!parent) return newChild;
+			if (parent.left === oldChild) parent.left = newChild;
+			else if (parent.right === oldChild) parent.right = newChild;
+			return null;
+		}
+
+		/**
+		 * Performs a Right Rotation around `z` with full 4-substep breakdown.
+		 * Returns the new subtree root (`y`) and updates `rootRef.root` if `z` was root.
+		 */
+		function rightRotateWithSteps(rootRef, parent, z, recorder, contextLabel) {
+			const y = z.left;
+			const T2 = y.right;
+
+			// Sub-step 1: Identify pivot z, child y, and moving subtree T2
+			const hl1 = {
+				[z.id]: { color: "red", role: "Pivot z" },
+				[y.id]: { color: "blue", role: "New Root y" },
+			};
+			if (T2) hl1[T2.id] = { color: "orange", role: "Subtree T₂" };
+
+			const e1 = { [`${z.id}-${y.id}`]: "blue" };
+			if (T2) e1[`${y.id}-${T2.id}`] = "orange";
+
+			recorder.add({
+				tree: rootRef.root,
+				phase: "rotate",
+				title: `${contextLabel} — Step 1/4: Identify Pivot & Subtrees`,
+				detail: `Pivot z (${z.val}) is rotated Right. Its left child y (${y.val}) will become the new subtree root.${T2 ? ` Subtree T₂ (${T2.val}) will transfer from y.right to z.left.` : ` y.right (T₂) is null.`
+					}`,
+				rotationLabel: "Right Rotation ↻",
+				highlights: hl1,
+				edgeHighlights: e1,
+				rotationArc: { nodeId: z.id, dir: "right" },
+			});
+
+			// Sub-step 2: Detach y (with T1) and reassign T2 -> z.left
+			y.right = null;
+			z.left = T2;
+
+			const hl2 = {
+				[z.id]: { color: "red", role: "Pivot z" },
+				[y.id]: { color: "blue", role: "Promoting y" },
+			};
+			if (T2) hl2[T2.id] = { color: "orange", role: "Moved T₂" };
+
+			const e2 = {};
+			if (T2) e2[`${z.id}-${T2.id}`] = "orange";
+
+			recorder.add({
+				tree: rootRef.root,
+				floating: { node: y, anchorId: z.id, side: "left" },
+				phase: "rotate",
+				title: `${contextLabel} — Step 2/4: Reassign Subtree T₂`,
+				detail: T2
+					? `Detach T₂ (${T2.val}) from y (${y.val}) and attach it as z (${z.val}).left.`
+					: `Detach y (${y.val}) from z (${z.val}). Since y.right is null, z.left becomes null.`,
+				rotationLabel: "Right Rotation ↻",
+				highlights: hl2,
+				edgeHighlights: e2,
+			});
+
+			// Sub-step 3: Promote y into z's slot and attach z as y.right
+			y.right = z;
+			if (parent) {
+				replaceChild(parent, z, y);
+			} else {
+				rootRef.root = y;
+			}
+
+			const hl3 = {
+				[y.id]: { color: "green", role: "Subtree Root y" },
+				[z.id]: { color: "blue", role: "Child z" },
+			};
+			if (T2) hl3[T2.id] = { color: "orange", role: "T₂" };
+
+			const e3 = { [`${y.id}-${z.id}`]: "green" };
+			if (parent) e3[`${parent.id}-${y.id}`] = "green";
+
+			recorder.add({
+				tree: rootRef.root,
+				phase: "rotate",
+				title: `${contextLabel} — Step 3/4: Promote y & Link z`,
+				detail: `Promote y (${y.val}) to take z's position${parent ? ` under parent (${parent.val})` : " as the tree root"
+					}, and attach z (${z.val}) as y.right.`,
+				rotationLabel: "Right Rotation ↻",
+				highlights: hl3,
+				edgeHighlights: e3,
+			});
+
+			// Sub-step 4: Recalculate heights & balance factors (z first, then y)
+			updateMetrics(z);
+			updateMetrics(y);
+
+			recorder.add({
+				tree: rootRef.root,
+				phase: "balanced",
+				title: `${contextLabel} — Step 4/4: Update Heights & Balance Factors`,
+				detail: `Recalculate bottom-up: z (${z.val}) → h=${z.height}, bf=${z.bf}; then y (${y.val}) → h=${y.height}, bf=${y.bf}. Subtree is balanced!`,
+				rotationLabel: "Rotation Complete ✓",
+				highlights: {
+					[y.id]: { color: "green", role: `h=${y.height}, bf=${y.bf}` },
+					[z.id]: { color: "green", role: `h=${z.height}, bf=${z.bf}` },
+				},
+			});
+
+			return y;
+		}
+
+		/**
+		 * Performs a Left Rotation around `z` with full 4-substep breakdown.
+		 */
+		function leftRotateWithSteps(rootRef, parent, z, recorder, contextLabel) {
+			const y = z.right;
+			const T2 = y.left;
+
+			// Sub-step 1: Identify
+			const hl1 = {
+				[z.id]: { color: "red", role: "Pivot z" },
+				[y.id]: { color: "blue", role: "New Root y" },
+			};
+			if (T2) hl1[T2.id] = { color: "orange", role: "Subtree T₂" };
+
+			const e1 = { [`${z.id}-${y.id}`]: "blue" };
+			if (T2) e1[`${y.id}-${T2.id}`] = "orange";
+
+			recorder.add({
+				tree: rootRef.root,
+				phase: "rotate",
+				title: `${contextLabel} — Step 1/4: Identify Pivot & Subtrees`,
+				detail: `Pivot z (${z.val}) is rotated Left. Its right child y (${y.val}) will become the new subtree root.${T2 ? ` Subtree T₂ (${T2.val}) will transfer from y.left to z.right.` : ` y.left (T₂) is null.`
+					}`,
+				rotationLabel: "Left Rotation ↺",
+				highlights: hl1,
+				edgeHighlights: e1,
+				rotationArc: { nodeId: z.id, dir: "left" },
+			});
+
+			// Sub-step 2: Detach y and reassign T2 -> z.right
+			y.left = null;
+			z.right = T2;
+
+			const hl2 = {
+				[z.id]: { color: "red", role: "Pivot z" },
+				[y.id]: { color: "blue", role: "Promoting y" },
+			};
+			if (T2) hl2[T2.id] = { color: "orange", role: "Moved T₂" };
+
+			const e2 = {};
+			if (T2) e2[`${z.id}-${T2.id}`] = "orange";
+
+			recorder.add({
+				tree: rootRef.root,
+				floating: { node: y, anchorId: z.id, side: "right" },
+				phase: "rotate",
+				title: `${contextLabel} — Step 2/4: Reassign Subtree T₂`,
+				detail: T2
+					? `Detach T₂ (${T2.val}) from y (${y.val}) and attach it as z (${z.val}).right.`
+					: `Detach y (${y.val}) from z (${z.val}). Since y.left is null, z.right becomes null.`,
+				rotationLabel: "Left Rotation ↺",
+				highlights: hl2,
+				edgeHighlights: e2,
+			});
+
+			// Sub-step 3: Promote y & attach z as y.left
+			y.left = z;
+			if (parent) {
+				replaceChild(parent, z, y);
+			} else {
+				rootRef.root = y;
+			}
+
+			const hl3 = {
+				[y.id]: { color: "green", role: "Subtree Root y" },
+				[z.id]: { color: "blue", role: "Child z" },
+			};
+			if (T2) hl3[T2.id] = { color: "orange", role: "T₂" };
+
+			const e3 = { [`${y.id}-${z.id}`]: "green" };
+			if (parent) e3[`${parent.id}-${y.id}`] = "green";
+
+			recorder.add({
+				tree: rootRef.root,
+				phase: "rotate",
+				title: `${contextLabel} — Step 3/4: Promote y & Link z`,
+				detail: `Promote y (${y.val}) to take z's position${parent ? ` under parent (${parent.val})` : " as the tree root"
+					}, and attach z (${z.val}) as y.left.`,
+				rotationLabel: "Left Rotation ↺",
+				highlights: hl3,
+				edgeHighlights: e3,
+			});
+
+			// Sub-step 4: Update heights & BFs
+			updateMetrics(z);
+			updateMetrics(y);
+
+			recorder.add({
+				tree: rootRef.root,
+				phase: "balanced",
+				title: `${contextLabel} — Step 4/4: Update Heights & Balance Factors`,
+				detail: `Recalculate bottom-up: z (${z.val}) → h=${z.height}, bf=${z.bf}; then y (${y.val}) → h=${y.height}, bf=${y.bf}. Subtree is balanced!`,
+				rotationLabel: "Rotation Complete ✓",
+				highlights: {
+					[y.id]: { color: "green", role: `h=${y.height}, bf=${y.bf}` },
+					[z.id]: { color: "green", role: `h=${z.height}, bf=${z.bf}` },
+				},
+			});
+
+			return y;
+		}
+
+		// =========================================================================
+		// Rebalance Path (Shared by Insertion & Deletion)
+		// =========================================================================
+		function rebalancePath(rootRef, path, recorder, opName) {
+			// path is array of nodes from root down to the parent of the inserted/deleted node
+			for (let i = path.length - 1; i >= 0; i--) {
+				const node = path[i];
+				const parent = i > 0 ? path[i - 1] : null;
+				updateMetrics(node);
+
+				if (Math.abs(node.bf) <= 1) {
+					recorder.add({
+						tree: rootRef.root,
+						phase: "balanced",
+						title: `Check Ancestor (${node.val}) — Balanced`,
+						detail: `Update node (${node.val}): height = ${node.height}, BF = h(L) − h(R) = ${h(
+							node.left
+						)} − ${h(node.right)} = ${node.bf}. Since |BF| ≤ 1, no rotation needed here.`,
+						highlights: {
+							[node.id]: { color: "green", role: `BF=${node.bf} (OK)` },
+						},
+					});
+					continue;
+				}
+
+				// Imbalance detected!
+				if (node.bf > 1) {
+					const leftChild = node.left;
+					if (calcBf(leftChild) >= 0) {
+						// LL Case
+						recorder.add({
+							tree: rootRef.root,
+							phase: "imbalance",
+							title: `Imbalance Detected at (${node.val}): LL Case`,
+							detail: `Node (${node.val}) has BF = +${node.bf} (left-heavy) and left child (${leftChild.val}) has BF = ${leftChild.bf} ≥ 0. Requires a Single Right Rotation.`,
+							rotationLabel: "LL → Right Rotate",
+							highlights: {
+								[node.id]: { color: "red", role: `BF=+${node.bf}` },
+								[leftChild.id]: { color: "blue", role: `BF=${leftChild.bf}` },
+							},
+						});
+						const newSubRoot = rightRotateWithSteps(rootRef, parent, node, recorder, "LL Right Rotation");
+						path[i] = newSubRoot;
+					} else {
+						// LR Case
+						recorder.add({
+							tree: rootRef.root,
+							phase: "imbalance",
+							title: `Imbalance Detected at (${node.val}): LR Case`,
+							detail: `Node (${node.val}) has BF = +${node.bf} (left-heavy) while left child (${leftChild.val}) has BF = ${leftChild.bf} < 0 (right-heavy). Requires Double Rotation: Left on (${leftChild.val}), then Right on (${node.val}).`,
+							rotationLabel: "LR → Left then Right",
+							highlights: {
+								[node.id]: { color: "red", role: `BF=+${node.bf}` },
+								[leftChild.id]: { color: "orange", role: `BF=${leftChild.bf}` },
+							},
+						});
+						leftRotateWithSteps(rootRef, node, leftChild, recorder, "LR Phase 1 (Left Rotate)");
+						const newSubRoot = rightRotateWithSteps(
+							rootRef,
+							parent,
+							node,
+							recorder,
+							"LR Phase 2 (Right Rotate)"
+						);
+						path[i] = newSubRoot;
+					}
+				} else if (node.bf < -1) {
+					const rightChild = node.right;
+					if (calcBf(rightChild) <= 0) {
+						// RR Case
+						recorder.add({
+							tree: rootRef.root,
+							phase: "imbalance",
+							title: `Imbalance Detected at (${node.val}): RR Case`,
+							detail: `Node (${node.val}) has BF = ${node.bf} (right-heavy) and right child (${rightChild.val}) has BF = ${rightChild.bf} ≤ 0. Requires a Single Left Rotation.`,
+							rotationLabel: "RR → Left Rotate",
+							highlights: {
+								[node.id]: { color: "red", role: `BF=${node.bf}` },
+								[rightChild.id]: { color: "blue", role: `BF=${rightChild.bf}` },
+							},
+						});
+						const newSubRoot = leftRotateWithSteps(rootRef, parent, node, recorder, "RR Left Rotation");
+						path[i] = newSubRoot;
+					} else {
+						// RL Case
+						recorder.add({
+							tree: rootRef.root,
+							phase: "imbalance",
+							title: `Imbalance Detected at (${node.val}): RL Case`,
+							detail: `Node (${node.val}) has BF = ${node.bf} (right-heavy) while right child (${rightChild.val}) has BF = +${rightChild.bf} > 0 (left-heavy). Requires Double Rotation: Right on (${rightChild.val}), then Left on (${node.val}).`,
+							rotationLabel: "RL → Right then Left",
+							highlights: {
+								[node.id]: { color: "red", role: `BF=${node.bf}` },
+								[rightChild.id]: { color: "orange", role: `BF=+${rightChild.bf}` },
+							},
+						});
+						rightRotateWithSteps(rootRef, node, rightChild, recorder, "RL Phase 1 (Right Rotate)");
+						const newSubRoot = leftRotateWithSteps(
+							rootRef,
+							parent,
+							node,
+							recorder,
+							"RL Phase 2 (Left Rotate)"
+						);
+						path[i] = newSubRoot;
+					}
+				}
+
+				// For insertion, one rotation restores the subtree height so we could stop,
+				// but continuing up the path confirms every ancestor's BF is valid.
+				// For deletion, continuing up the path is mandatory.
+			}
+		}
+
+		// =========================================================================
+		// AVL Insertion & Deletion Operations with Step Recording
+		// =========================================================================
+		function insertWithSteps(rootRef, val, recorder) {
+			if (!rootRef.root) {
+				rootRef.root = createNode(val);
+				recorder.add({
+					tree: rootRef.root,
+					phase: "insert",
+					title: `Insert ${val} as Root`,
+					detail: `Tree is empty. Create root node (${val}) with height = 1 and BF = 0.`,
+					highlights: { [rootRef.root.id]: { color: "green", role: "New Root" } },
+				});
+				return;
+			}
+
+			recorder.add({
+				tree: rootRef.root,
+				phase: "search",
+				title: `Start Insert(${val})`,
+				detail: `Search from root (${rootRef.root.val}) to find the BST insertion position for ${val}.`,
+				highlights: { [rootRef.root.id]: { color: "blue", role: "Start" } },
+			});
+
+			const path = [];
+			let curr = rootRef.root;
+			while (curr) {
+				path.push(curr);
+				if (val === curr.val) {
+					recorder.add({
+						tree: rootRef.root,
+						phase: "info",
+						title: `Duplicate Value ${val}`,
+						detail: `Value ${val} already exists in the tree. Duplicates are skipped in this AVL tree.`,
+						highlights: { [curr.id]: { color: "orange", role: "Duplicate" } },
+					});
+					return;
+				}
+				const goLeft = val < curr.val;
+				const next = goLeft ? curr.left : curr.right;
+				const eKey = next ? `${curr.id}-${next.id}` : null;
+				recorder.add({
+					tree: rootRef.root,
+					phase: "search",
+					title: `Compare ${val} with (${curr.val})`,
+					detail: goLeft
+						? `${val} < ${curr.val} → move to left child${next ? ` (${next.val})` : " (null)"}.`
+						: `${val} > ${curr.val} → move to right child${next ? ` (${next.val})` : " (null)"}.`,
+					highlights: { [curr.id]: { color: "blue", role: goLeft ? "< Go Left" : "> Go Right" } },
+					edgeHighlights: eKey ? { [eKey]: "blue" } : {},
+				});
+				if (!next) break;
+				curr = next;
+			}
+
+			const newNode = createNode(val);
+			if (val < curr.val) curr.left = newNode;
+			else curr.right = newNode;
+
+			recorder.add({
+				tree: rootRef.root,
+				phase: "insert",
+				title: `Attach Leaf (${val})`,
+				detail: `Insert (${val}) as the ${val < curr.val ? "left" : "right"} child of (${curr.val}).`,
+				highlights: {
+					[newNode.id]: { color: "green", role: "New Leaf" },
+					[curr.id]: { color: "blue", role: "Parent" },
+				},
+				edgeHighlights: { [`${curr.id}-${newNode.id}`]: "green" },
+			});
+
+			rebalancePath(rootRef, path, recorder, "Insert");
+		}
+
+		function deleteWithSteps(rootRef, val, recorder) {
+			if (!rootRef.root) {
+				recorder.add({
+					tree: rootRef.root,
+					phase: "info",
+					title: `Delete(${val}) — Tree Empty`,
+					detail: `Cannot delete ${val} because the tree is currently empty.`,
+				});
+				return;
+			}
+
+			recorder.add({
+				tree: rootRef.root,
+				phase: "search",
+				title: `Start Delete(${val})`,
+				detail: `Search from root (${rootRef.root.val}) for node ${val}.`,
+				highlights: { [rootRef.root.id]: { color: "blue", role: "Start" } },
+			});
+
+			const path = [];
+			let curr = rootRef.root;
+			while (curr && curr.val !== val) {
+				path.push(curr);
+				const goLeft = val < curr.val;
+				const next = goLeft ? curr.left : curr.right;
+				recorder.add({
+					tree: rootRef.root,
+					phase: "search",
+					title: `Compare ${val} with (${curr.val})`,
+					detail: goLeft
+						? `${val} < ${curr.val} → search left${next ? ` (${next.val})` : " (null)"}.`
+						: `${val} > ${curr.val} → search right${next ? ` (${next.val})` : " (null)"}.`,
+					highlights: { [curr.id]: { color: "blue", role: goLeft ? "< Left" : "> Right" } },
+					edgeHighlights: next ? { [`${curr.id}-${next.id}`]: "blue" } : {},
+				});
+				curr = next;
+			}
+
+			if (!curr) {
+				recorder.add({
+					tree: rootRef.root,
+					phase: "info",
+					title: `Value ${val} Not Found`,
+					detail: `Reached null without finding ${val}. No changes made to the tree.`,
+				});
+				return;
+			}
+
+			const parent = path.length > 0 ? path[path.length - 1] : null;
+
+			// Case 1: Leaf
+			if (!curr.left && !curr.right) {
+				recorder.add({
+					tree: rootRef.root,
+					phase: "delete",
+					title: `Found (${val}) — Case 1: Leaf Node`,
+					detail: `Node (${val}) has no children. Remove it directly.`,
+					highlights: { [curr.id]: { color: "red", role: "Delete Leaf" } },
+				});
+				if (!parent) rootRef.root = null;
+				else replaceChild(parent, curr, null);
+
+				recorder.add({
+					tree: rootRef.root,
+					phase: "delete",
+					title: `Removed Leaf (${val})`,
+					detail: parent
+						? `Detached (${val}) from parent (${parent.val}). Now walk up to rebalance.`
+						: `Removed root (${val}). Tree is now empty.`,
+					highlights: parent ? { [parent.id]: { color: "blue", role: "Check Ancestors" } } : {},
+				});
+				rebalancePath(rootRef, path, recorder, "Delete");
+				return;
+			}
+
+			// Case 2: One Child
+			if (!curr.left || !curr.right) {
+				const onlyChild = curr.left || curr.right;
+				recorder.add({
+					tree: rootRef.root,
+					phase: "delete",
+					title: `Found (${val}) — Case 2: One Child`,
+					detail: `Node (${val}) has a single child (${onlyChild.val}). Promote (${onlyChild.val}) to replace (${val}).`,
+					highlights: {
+						[curr.id]: { color: "red", role: "Delete" },
+						[onlyChild.id]: { color: "blue", role: "Promote Child" },
+					},
+					edgeHighlights: { [`${curr.id}-${onlyChild.id}`]: "blue" },
+				});
+				if (!parent) rootRef.root = onlyChild;
+				else replaceChild(parent, curr, onlyChild);
+
+				recorder.add({
+					tree: rootRef.root,
+					phase: "delete",
+					title: `Replaced (${val}) with (${onlyChild.val})`,
+					detail: `(${onlyChild.val}) now occupies (${val})'s position. Walk up ancestors to rebalance.`,
+					highlights: { [onlyChild.id]: { color: "green", role: "Promoted" } },
+				});
+				rebalancePath(rootRef, path, recorder, "Delete");
+				return;
+			}
+
+			// Case 3: Two Children — Find Inorder Successor
+			recorder.add({
+				tree: rootRef.root,
+				phase: "successor",
+				title: `Found (${val}) — Case 3: Two Children`,
+				detail: `Node (${val}) has two children. Find its Inorder Successor (minimum value in right subtree).`,
+				highlights: {
+					[curr.id]: { color: "red", role: "Target" },
+					[curr.right.id]: { color: "purple", role: "Right Subtree" },
+				},
+				edgeHighlights: { [`${curr.id}-${curr.right.id}`]: "blue" },
+			});
+
+			path.push(curr);
+			let succParent = curr;
+			let succ = curr.right;
+			while (succ.left) {
+				path.push(succ);
+				recorder.add({
+					tree: rootRef.root,
+					phase: "successor",
+					title: `Find Inorder Successor`,
+					detail: `Move left from (${succ.val}) to (${succ.left.val}) to find the smallest node in the right subtree.`,
+					highlights: {
+						[curr.id]: { color: "red", role: "Target" },
+						[succ.id]: { color: "purple", role: "Visit" },
+						[succ.left.id]: { color: "purple", role: "Go Left" },
+					},
+					edgeHighlights: { [`${succ.id}-${succ.left.id}`]: "blue" },
+				});
+				succParent = succ;
+				succ = succ.left;
+			}
+
+			recorder.add({
+				tree: rootRef.root,
+				phase: "successor",
+				title: `Inorder Successor Found: (${succ.val})`,
+				detail: `(${succ.val}) has no left child, so it is the Inorder Successor of (${curr.val}). Copy ${succ.val} into (${curr.val}).`,
+				highlights: {
+					[curr.id]: { color: "red", role: `Copy ← ${succ.val}` },
+					[succ.id]: { color: "purple", role: "Successor" },
+				},
+			});
+
+			const oldVal = curr.val;
+			curr.val = succ.val;
+
+			recorder.add({
+				tree: rootRef.root,
+				phase: "successor",
+				title: `Copied (${succ.val}) → Target Position`,
+				detail: `Target node now holds ${succ.val} (was ${oldVal}). Next, remove the original successor node (${succ.val}) from the right subtree.`,
+				highlights: {
+					[curr.id]: { color: "green", role: `Updated: ${curr.val}` },
+					[succ.id]: { color: "red", role: "Remove Original" },
+				},
+			});
+
+			// Remove succ (it has at most a right child)
+			const succChild = succ.right;
+			replaceChild(succParent, succ, succChild);
+
+			recorder.add({
+				tree: rootRef.root,
+				phase: "delete",
+				title: `Removed Original Successor Node`,
+				detail: succChild
+					? `Replaced successor with its right child (${succChild.val}). Now walk up ancestors to update heights & rebalance.`
+					: `Removed successor leaf. Now walk up ancestors to update heights & rebalance.`,
+				highlights: succChild
+					? { [succChild.id]: { color: "blue", role: "Shifted Up" } }
+					: { [succParent.id]: { color: "blue", role: "Parent" } },
+			});
+
+			rebalancePath(rootRef, path, recorder, "Delete");
+		}
+
+		// =========================================================================
+		// Tree Layout & SVG Renderer
+		// =========================================================================
+		function computeTreeLayout(root, floating) {
+			const positions = new Map(); // id -> { x, y, node }
+			const edges = []; // { fromId, toId, fromX, fromY, toX, toY }
+			let xCursor = 0;
+			const X_GAP = 68;
+			const Y_GAP = 86;
+
+			function assignInOrder(node, depth) {
+				if (!node) return;
+				assignInOrder(node.left, depth + 1);
+				positions.set(node.id, {
+					x: xCursor * X_GAP,
+					y: depth * Y_GAP,
+					node,
+				});
+				xCursor++;
+				assignInOrder(node.right, depth + 1);
+			}
+
+			if (root) {
+				assignInOrder(root, 0);
+				// Collect main tree edges
+				(function collectEdges(node) {
+					if (!node) return;
+					const p = positions.get(node.id);
+					if (node.left) {
+						const c = positions.get(node.left.id);
+						edges.push({ fromId: node.id, toId: node.left.id, fromX: p.x, fromY: p.y, toX: c.x, toY: c.y });
+						collectEdges(node.left);
+					}
+					if (node.right) {
+						const c = positions.get(node.right.id);
+						edges.push({ fromId: node.id, toId: node.right.id, fromX: p.x, fromY: p.y, toX: c.x, toY: c.y });
+						collectEdges(node.right);
+					}
+				})(root);
+			}
+
+			// Position floating subtree (for Rotation Sub-step 2)
+			let floatingLink = null;
+			if (floating && floating.node && positions.has(floating.anchorId)) {
+				const anchor = positions.get(floating.anchorId);
+				const offsetX = floating.side === "left" ? -125 : 125;
+				const floatRootX = anchor.x + offsetX;
+				const floatRootY = anchor.y - 42;
+
+				// Simple relative layout for the floating node and its remaining subtree
+				let fCursor = 0;
+				const fTemp = new Map();
+				function fInOrder(n, d) {
+					if (!n) return;
+					fInOrder(n.left, d + 1);
+					fTemp.set(n.id, { cx: fCursor * 60, cy: d * Y_GAP, node: n });
+					fCursor++;
+					fInOrder(n.right, d + 1);
+				}
+				fInOrder(floating.node, 0);
+				const fRootRel = fTemp.get(floating.node.id);
+				const dx = floatRootX - fRootRel.cx;
+				const dy = floatRootY - fRootRel.cy;
+
+				for (const [id, pt] of fTemp.entries()) {
+					positions.set(id, { x: pt.cx + dx, y: pt.cy + dy, node: pt.node });
+				}
+				(function collectFloatEdges(n) {
+					if (!n) return;
+					const p = positions.get(n.id);
+					if (n.left) {
+						const c = positions.get(n.left.id);
+						edges.push({ fromId: n.id, toId: n.left.id, fromX: p.x, fromY: p.y, toX: c.x, toY: c.y });
+						collectFloatEdges(n.left);
+					}
+					if (n.right) {
+						const c = positions.get(n.right.id);
+						edges.push({ fromId: n.id, toId: n.right.id, fromX: p.x, fromY: p.y, toX: c.x, toY: c.y });
+						collectFloatEdges(n.right);
+					}
+				})(floating.node);
+
+				floatingLink = {
+					fromX: floatRootX,
+					fromY: floatRootY,
+					toX: anchor.x,
+					toY: anchor.y,
+				};
+			}
+
+			return { positions, edges, floatingLink };
+		}
+
+		const COLOR_MAP = {
+			blue: { fill: "#EAF4FF", stroke: "#0071E3", text: "#005BB5", badge: "#0071E3" },
+			red: { fill: "#FFF0EF", stroke: "#FF3B30", text: "#C72219", badge: "#FF3B30" },
+			orange: { fill: "#FFF6EA", stroke: "#FF9500", text: "#B86200", badge: "#FF9500" },
+			green: { fill: "#EEFAF1", stroke: "#34C759", text: "#1F8A3D", badge: "#34C759" },
+			purple: { fill: "#F8EFFC", stroke: "#AF52DE", text: "#8930B8", badge: "#AF52DE" },
+			default: { fill: "#FFFFFF", stroke: "#D1D1D6", text: "#1D1D1F", badge: "#86868B" },
+		};
+
+		function renderStep(step) {
+			const svg = document.getElementById("avlSvg");
+			if (!step || (!step.tree && !step.floating)) {
+				svg.innerHTML = `
+          <text x="400" y="250" text-anchor="middle" fill="#86868B" font-size="15" font-weight="500">
+            Tree is empty
+          </text>`;
+				svg.setAttribute("viewBox", "0 0 800 500");
+				return;
+			}
+
+			const { positions, edges, floatingLink } = computeTreeLayout(step.tree, step.floating);
+
+			// Compute bounding box for auto-fit viewBox
+			let minX = Infinity,
+				maxX = -Infinity,
+				minY = Infinity,
+				maxY = -Infinity;
+			for (const p of positions.values()) {
+				if (p.x < minX) minX = p.x;
+				if (p.x > maxX) maxX = p.x;
+				if (p.y < minY) minY = p.y;
+				if (p.y > maxY) maxY = p.y;
+			}
+			const padX = 110;
+			const padTop = 70;
+			const padBottom = 85;
+			const vbWidth = Math.max(540, maxX - minX + padX * 2);
+			const vbHeight = Math.max(360, maxY - minY + padTop + padBottom);
+			const vbX = (minX + maxX) / 2 - vbWidth / 2;
+			const vbY = minY - padTop;
+			svg.setAttribute("viewBox", `${vbX} ${vbY} ${vbWidth} ${vbHeight}`);
+
+			let html = `
+        <defs>
+          <marker id="arrow-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#FF9500" />
+          </marker>
+          <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0071E3" />
+          </marker>
+        </defs>
+      `;
+
+			// Floating promotion dashed link
+			if (floatingLink) {
+				html += `<line x1="${floatingLink.fromX}" y1="${floatingLink.fromY}" x2="${floatingLink.toX}" y2="${floatingLink.toY}"
+          stroke="#0071E3" stroke-width="2.4" stroke-dasharray="6 5" marker-end="url(#arrow-blue)" />`;
+			}
+
+			// Edges
+			for (const e of edges) {
+				const key = `${e.fromId}-${e.toId}`;
+				const hType = step.edgeHighlights[key];
+				let cls = "edge-line";
+				if (hType === "blue") cls += " edge-highlight-blue";
+				else if (hType === "orange") cls += " edge-highlight-orange";
+				else if (hType === "green") cls += " edge-highlight-green";
+				else if (hType === "detached") cls += " edge-detached";
+
+				html += `<line class="${cls}" x1="${e.fromX}" y1="${e.fromY}" x2="${e.toX}" y2="${e.toY}" />`;
+			}
+
+			// Rotation direction arc
+			if (step.rotationArc && positions.has(step.rotationArc.nodeId)) {
+				const p = positions.get(step.rotationArc.nodeId);
+				const isRight = step.rotationArc.dir === "right";
+				const d = isRight
+					? `M ${p.x - 36} ${p.y - 10} A 38 38 0 0 1 ${p.x + 36} ${p.y - 10}`
+					: `M ${p.x + 36} ${p.y - 10} A 38 38 0 0 0 ${p.x - 36} ${p.y - 10}`;
+				html += `<path d="${d}" fill="none" stroke="#FF9500" stroke-width="2.5" stroke-dasharray="4 3" marker-end="url(#arrow-orange)" />`;
+			}
+
+			// Nodes
+			for (const [id, p] of positions.entries()) {
+				const hl = step.highlights[id];
+				const palette = hl ? COLOR_MAP[hl.color] || COLOR_MAP.default : COLOR_MAP.default;
+				const isUnbalanced = Math.abs(p.node.bf) > 1;
+				const bfColor = isUnbalanced ? "#FF3B30" : "#34C759";
+
+				html += `
+          <g class="node-group" transform="translate(${p.x}, ${p.y})">
+            ${hl && hl.role
+						? `<rect x="-46" y="-44" width="92" height="18" rx="9" fill="${palette.badge}" />
+                   <text x="0" y="-31.5" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="600">${escapeHtml(
+							hl.role
+						)}</text>`
+						: ""
+					}
+            <circle r="22" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.6" />
+            <text x="0" y="5" text-anchor="middle" fill="${palette.text}" font-size="14" font-weight="700">${p.node.val
+					}</text>
+            <rect x="-32" y="26" width="64" height="17" rx="8.5" fill="#F2F2F7" stroke="rgba(0,0,0,0.06)" />
+            <text x="0" y="37.5" text-anchor="middle" fill="#6E6E73" font-size="9.5" font-weight="600">
+              h:${p.node.height} · <tspan fill="${bfColor}">bf:${p.node.bf > 0 ? "+" + p.node.bf : p.node.bf}</tspan>
+            </text>
+          </g>
+        `;
+			}
+
+			svg.innerHTML = html;
+		}
+
+		function escapeHtml(str) {
+			return String(str)
+				.replace(/&/g, "&amp;")
+				.replace(/</g, "&lt;")
+				.replace(/>/g, "&gt;");
+		}
+
+		// =========================================================================
+		// Application State & Playback Controller
+		// =========================================================================
+		const state = {
+			committedRoot: null, // Final tree after all currently recorded steps
+			steps: [],
+			currentIndex: 0,
+			isPlaying: false,
+			timerId: null,
+		};
+
+		function getPhaseClass(phase) {
+			return `phase-badge phase-${phase || "info"}`;
+		}
+
+		function updateUI() {
+			const total = state.steps.length;
+			const idx = state.currentIndex;
+			const step = total > 0 ? state.steps[idx] : null;
+
+			renderStep(step);
+
+			// Header banner
+			const badge = document.getElementById("phaseBadge");
+			const titleEl = document.getElementById("stepTitle");
+			const detailEl = document.getElementById("stepDetail");
+			const rotPill = document.getElementById("rotationPill");
+
+			if (step) {
+				badge.className = getPhaseClass(step.phase);
+				badge.textContent = step.phase.toUpperCase();
+				titleEl.textContent = step.title;
+				detailEl.textContent = step.detail;
+				rotPill.textContent = step.rotationLabel || "";
+			} else {
+				badge.className = "phase-badge phase-info";
+				badge.textContent = "READY";
+				titleEl.textContent = "Enter values or choose a preset to begin";
+				detailEl.textContent =
+					"Every search comparison, height/balance-factor update, subtree detachment, and pointer rewire is broken down step by step.";
+				rotPill.textContent = "";
+			}
+
+			// Stats
+			const t = step ? step.tree : null;
+			document.getElementById("statNodes").textContent = countNodes(t);
+			document.getElementById("statHeight").textContent = h(t);
+			const rbf = calcBf(t);
+			document.getElementById("statRootBf").textContent = rbf > 0 ? `+${rbf}` : `${rbf}`;
+
+			// Scrubber & buttons
+			const scrubber = document.getElementById("stepScrubber");
+			scrubber.max = Math.max(0, total - 1);
+			scrubber.value = idx;
+			document.getElementById("stepCounter").textContent = total > 0 ? `${idx + 1} / ${total}` : "0 / 0";
+
+			document.getElementById("firstBtn").disabled = total === 0 || idx === 0;
+			document.getElementById("prevBtn").disabled = total === 0 || idx === 0;
+			document.getElementById("nextBtn").disabled = total === 0 || idx >= total - 1;
+			document.getElementById("lastBtn").disabled = total === 0 || idx >= total - 1;
+			document.getElementById("playPauseBtn").disabled = total <= 1;
+
+			const playBtn = document.getElementById("playPauseBtn");
+			playBtn.textContent = state.isPlaying ? "⏸ Stop" : "▶ Start";
+
+			// Highlight active log item
+			const logItems = document.querySelectorAll(".step-item");
+			logItems.forEach((el, i) => {
+				if (i === idx) {
+					el.classList.add("active");
+					el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+				} else {
+					el.classList.remove("active");
+				}
+			});
+		}
+
+		function renderStepLog() {
+			const logEl = document.getElementById("stepLog");
+			if (state.steps.length === 0) {
+				logEl.innerHTML = `<div class="text-center text-muted small py-4">No steps generated yet.</div>`;
+				return;
+			}
+
+			logEl.innerHTML = state.steps
+				.map(
+					(s, i) => `
+          <div class="step-item d-flex align-items-start gap-2" onclick="jumpToStep(${i})">
+            <span class="step-num">${i + 1}.</span>
+            <div class="flex-fill">
+              <div class="step-text fw-medium">${escapeHtml(s.title)}</div>
+            </div>
+          </div>`
+				)
+				.join("");
+		}
+
+		function stopPlayback() {
+			state.isPlaying = false;
+			if (state.timerId) {
+				clearInterval(state.timerId);
+				state.timerId = null;
+			}
+			updateUI();
+		}
+
+		function startPlayback() {
+			if (state.steps.length <= 1) return;
+			if (state.currentIndex >= state.steps.length - 1) {
+				state.currentIndex = 0;
+			}
+			state.isPlaying = true;
+			const delay = Number(document.getElementById("speedSelect").value) || 1000;
+			if (state.timerId) clearInterval(state.timerId);
+			state.timerId = setInterval(() => {
+				if (state.currentIndex < state.steps.length - 1) {
+					state.currentIndex++;
+					updateUI();
+				} else {
+					stopPlayback();
+				}
+			}, delay);
+			updateUI();
+		}
+
+		function togglePlayback() {
+			if (state.isPlaying) stopPlayback();
+			else startPlayback();
+		}
+
+		function jumpToStep(i) {
+			stopPlayback();
+			state.currentIndex = Math.max(0, Math.min(state.steps.length - 1, i));
+			updateUI();
+		}
+
+		// =========================================================================
+		// Operation Triggers
+		// =========================================================================
+		function showError(msg) {
+			const err = document.getElementById("inputError");
+			if (!msg) {
+				err.classList.add("d-none");
+				err.textContent = "";
+			} else {
+				err.classList.remove("d-none");
+				err.textContent = msg;
+			}
+		}
+
+		function buildFromCsv() {
+			stopPlayback();
+			const raw = document.getElementById("csvInput").value;
+			const tokens = raw
+				.split(",")
+				.map((t) => t.trim())
+				.filter((t) => t !== "");
+
+			if (tokens.length === 0) {
+				showError("Please enter at least one comma-separated integer.");
+				return;
+			}
+
+			const nums = [];
+			for (const t of tokens) {
+				const n = Number(t);
+				if (!Number.isInteger(n)) {
+					showError(`"${t}" is not a valid integer.`);
+					return;
+				}
+				nums.push(n);
+			}
+			showError("");
+
+			const recorder = new StepRecorder();
+			const rootRef = { root: null };
+
+			for (const n of nums) {
+				insertWithSteps(rootRef, n, recorder);
+			}
+
+			state.committedRoot = rootRef.root;
+			state.steps = recorder.steps;
+			state.currentIndex = 0;
+			renderStepLog();
+			updateUI();
+		}
+
+		function runSingleOperation(type) {
+			stopPlayback();
+			const input = document.getElementById("singleValInput");
+			const val = Number(input.value);
+			if (input.value.trim() === "" || !Number.isInteger(val)) {
+				showError("Enter a valid integer for single insert/delete.");
+				return;
+			}
+			showError("");
+
+			const recorder = new StepRecorder();
+			const rootRef = { root: cloneTree(state.committedRoot) };
+
+			if (type === "insert") {
+				insertWithSteps(rootRef, val, recorder);
+			} else {
+				deleteWithSteps(rootRef, val, recorder);
+			}
+
+			state.committedRoot = rootRef.root;
+			state.steps = recorder.steps;
+			state.currentIndex = 0;
+			renderStepLog();
+			updateUI();
+			input.value = "";
+		}
+
+		function loadPreset(csv) {
+			document.getElementById("csvInput").value = csv;
+			buildFromCsv();
+		}
+
+		function clearAll() {
+			stopPlayback();
+			state.committedRoot = null;
+			state.steps = [];
+			state.currentIndex = 0;
+			showError("");
+			renderStepLog();
+			updateUI();
+		}
+
+		// Event Listeners
+		document.getElementById("buildCsvBtn").addEventListener("click", buildFromCsv);
+		document.getElementById("insertOneBtn").addEventListener("click", () => runSingleOperation("insert"));
+		document.getElementById("deleteOneBtn").addEventListener("click", () => runSingleOperation("delete"));
+		document.getElementById("playPauseBtn").addEventListener("click", togglePlayback);
+
+		document.getElementById("firstBtn").addEventListener("click", () => jumpToStep(0));
+		document.getElementById("lastBtn").addEventListener("click", () => jumpToStep(state.steps.length - 1));
+		document.getElementById("prevBtn").addEventListener("click", () => jumpToStep(state.currentIndex - 1));
+		document.getElementById("nextBtn").addEventListener("click", () => jumpToStep(state.currentIndex + 1));
+
+		document.getElementById("stepScrubber").addEventListener("input", (e) => {
+			jumpToStep(Number(e.target.value));
+		});
+
+		document.getElementById("speedSelect").addEventListener("change", () => {
+			if (state.isPlaying) {
+				stopPlayback();
+				startPlayback();
+			}
+		});
+
+		document.addEventListener("keydown", (e) => {
+			if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+			if (e.code === "Space") {
+				e.preventDefault();
+				togglePlayback();
+			} else if (e.code === "ArrowLeft") {
+				e.preventDefault();
+				jumpToStep(state.currentIndex - 1);
+			} else if (e.code === "ArrowRight") {
+				e.preventDefault();
+				jumpToStep(state.currentIndex + 1);
+			}
+		});
+
+		// Initialize with default CSV sequence
+		buildFromCsv();
+	</script>
+</body>
+
+</html>
