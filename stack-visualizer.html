@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stack Studio — LIFO Push, Pop &amp; Peek Visualizer</title>
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg-canvas: #f5f5f7;
+      --bg-card: #ffffff;
+      --bg-subtle: #f2f2f7;
+      --text-primary: #1d1d1f;
+      --text-secondary: #6e6e73;
+      --text-muted: #86868b;
+      --border-light: rgba(0, 0, 0, 0.08);
+      --apple-blue: #0071e3;
+      --apple-blue-hover: #0077ed;
+      --apple-green: #34c759;
+      --apple-orange: #ff9500;
+      --apple-red: #ff3b30;
+      --apple-purple: #af52de;
+      --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.045);
+      --radius-lg: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+        "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      margin: 0;
+      padding: 0;
+    }
+
+    .app-header {
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid var(--border-light);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .brand-title { font-size: 1.15rem; font-weight: 600; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 0.8rem; color: var(--text-secondary); }
+
+    .apple-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+    }
+
+    .form-control, .form-select {
+      border-radius: 10px;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      background-color: #fbfbfd;
+      font-size: 0.9rem;
+      padding: 0.46rem 0.72rem;
+    }
+
+    .form-control:focus, .form-select:focus {
+      border-color: var(--apple-blue);
+      box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.16);
+      background-color: #ffffff;
+    }
+
+    .btn-apple {
+      border-radius: 10px;
+      font-weight: 500;
+      font-size: 0.86rem;
+      padding: 0.46rem 0.9rem;
+      border: none;
+      transition: all 0.18s ease;
+    }
+    .btn-apple-primary { background-color: var(--apple-blue); color: #fff; }
+    .btn-apple-primary:hover:not(:disabled) { background-color: var(--apple-blue-hover); color: #fff; }
+    .btn-apple-secondary { background-color: var(--bg-subtle); color: var(--text-primary); }
+    .btn-apple-secondary:hover:not(:disabled) { background-color: #e5e5ea; }
+    .btn-apple-danger { background-color: rgba(255, 59, 48, 0.1); color: var(--apple-red); }
+    .btn-apple-danger:hover:not(:disabled) { background-color: rgba(255, 59, 48, 0.18); }
+
+    .preset-pill {
+      font-size: 0.76rem;
+      font-weight: 500;
+      padding: 0.28rem 0.68rem;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    .preset-pill:hover { background: #e5e5ea; color: var(--text-primary); }
+
+    .step-banner {
+      background: #fbfbfd;
+      border-bottom: 1px solid var(--border-light);
+      border-top-left-radius: var(--radius-lg);
+      border-top-right-radius: var(--radius-lg);
+      padding: 0.9rem 1.25rem;
+    }
+
+    .phase-badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 0.28rem 0.62rem;
+      border-radius: 999px;
+      display: inline-block;
+    }
+    .phase-push { background: rgba(0, 113, 227, 0.12); color: var(--apple-blue); }
+    .phase-pop { background: rgba(255, 59, 48, 0.12); color: var(--apple-red); }
+    .phase-peek { background: rgba(175, 82, 222, 0.14); color: var(--apple-purple); }
+    .phase-info { background: rgba(142, 142, 147, 0.14); color: var(--text-secondary); }
+
+    .canvas-wrap {
+      position: relative;
+      height: 410px;
+      width: 100%;
+      background: radial-gradient(circle at 50% 35%, #ffffff 0%, #fafafa 100%);
+      border-bottom-left-radius: var(--radius-lg);
+      border-bottom-right-radius: var(--radius-lg);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 28px 20px 32px;
+    }
+
+    .stack-bucket {
+      width: 240px;
+      min-height: 320px;
+      max-height: 340px;
+      border: 2.5px solid #c7c7cc;
+      border-top: none;
+      border-radius: 0 0 18px 18px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.7);
+      position: relative;
+    }
+
+    .stack-slot {
+      height: 40px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1.5px solid rgba(0, 0, 0, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      font-weight: 700;
+      font-size: 0.96rem;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+      position: relative;
+      transition: all 0.2s ease;
+    }
+
+    .stack-slot.is-top {
+      border-color: var(--apple-blue);
+      background: rgba(0, 113, 227, 0.08);
+    }
+
+    .stack-slot.is-peek {
+      border-color: var(--apple-purple);
+      background: rgba(175, 82, 222, 0.12);
+    }
+
+    .top-badge {
+      font-size: 0.66rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--apple-blue);
+      color: #fff;
+    }
+
+    .idx-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .stat-box {
+      background: var(--bg-subtle);
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .stat-val { font-size: 1.2rem; font-weight: 700; color: var(--text-primary); }
+    .stat-lbl { font-size: 0.72rem; color: var(--text-secondary); font-weight: 500; }
+
+    .step-log {
+      max-height: 290px;
+      overflow-y: auto;
+      padding: 6px;
+    }
+    .step-item {
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      border-left: 3px solid var(--apple-blue);
+      background-color: rgba(0, 113, 227, 0.04);
+      margin-bottom: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header py-2 px-3 px-md-4">
+    <div class="container-fluid d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <div>
+        <div class="brand-title">Stack Studio</div>
+        <div class="brand-sub">Last-In, First-Out (LIFO) Container — Push, Pop &amp; Peek</div>
+      </div>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="small text-secondary me-1">Presets:</span>
+        <button class="preset-pill" data-preset="10, 20, 30">3 Items</button>
+        <button class="preset-pill" data-preset="5, 12, 18, 25, 40">5 Items</button>
+        <button class="preset-pill" data-preset="1, 2, 3, 4, 5, 6">Full (6)</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container-fluid px-3 px-md-4 py-3">
+    <div class="apple-card p-3 mb-3">
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <input type="number" id="valInput" class="form-control" placeholder="Value" value="42" style="max-width: 110px;" />
+        <button class="btn btn-apple btn-apple-primary" id="pushBtn">Push</button>
+        <button class="btn btn-apple btn-apple-danger" id="popBtn">Pop</button>
+        <button class="btn btn-apple btn-apple-secondary" id="peekBtn">Peek Top</button>
+        <button class="btn btn-apple btn-apple-danger" id="clearBtn">Clear</button>
+        <div id="inputError" class="text-danger small ms-2 d-none"></div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-lg-8">
+        <div class="apple-card">
+          <div class="step-banner d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-center gap-2">
+              <span id="phaseBadge" class="phase-badge phase-info">READY</span>
+              <span id="stepTitle" class="fw-semibold" style="font-size: 0.95rem">Stack Initialized</span>
+            </div>
+            <div id="capPill" class="small fw-medium text-muted">Size: 3 / 6</div>
+          </div>
+
+          <div class="px-3 py-2 bg-white border-bottom small text-secondary" id="stepDetail">
+            Push adds to the top; Pop removes from the top in O(1) time.
+          </div>
+
+          <div class="canvas-wrap">
+            <div class="stack-bucket" id="stackBucket"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4 d-flex flex-column gap-3">
+        <div class="apple-card p-3">
+          <div class="row g-2">
+            <div class="col-4">
+              <div class="stat-box">
+                <div class="stat-val" id="sizeStat">3</div>
+                <div class="stat-lbl">Size</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="stat-box">
+                <div class="stat-val" id="topStat">30</div>
+                <div class="stat-lbl">Top</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="stat-box">
+                <div class="stat-val" id="poppedStat">—</div>
+                <div class="stat-lbl">Last Popped</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="apple-card flex-fill">
+          <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center">
+            <span class="fw-semibold small">Operation Log</span>
+            <span class="text-muted" style="font-size: 0.74rem">LIFO History</span>
+          </div>
+          <div class="step-log" id="stepLog"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const MAX_CAP = 6;
+    const valInput = document.getElementById("valInput");
+    const pushBtn = document.getElementById("pushBtn");
+    const popBtn = document.getElementById("popBtn");
+    const peekBtn = document.getElementById("peekBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const inputError = document.getElementById("inputError");
+
+    const phaseBadge = document.getElementById("phaseBadge");
+    const stepTitle = document.getElementById("stepTitle");
+    const stepDetail = document.getElementById("stepDetail");
+    const capPill = document.getElementById("capPill");
+    const stackBucket = document.getElementById("stackBucket");
+
+    const sizeStat = document.getElementById("sizeStat");
+    const topStat = document.getElementById("topStat");
+    const poppedStat = document.getElementById("poppedStat");
+    const stepLog = document.getElementById("stepLog");
+
+    let stack = [10, 20, 30];
+    let lastPopped = null;
+    let isPeeking = false;
+
+    function logOp(phase, label, title, detail) {
+      const clsMap = {
+        push: "phase-push",
+        pop: "phase-pop",
+        peek: "phase-peek",
+        info: "phase-info"
+      };
+      phaseBadge.className = `phase-badge ${clsMap[phase] || "phase-info"}`;
+      phaseBadge.textContent = label;
+      stepTitle.textContent = title;
+      stepDetail.textContent = detail;
+
+      const item = document.createElement("div");
+      item.className = "step-item";
+      item.innerHTML = `<div class="fw-semibold text-dark">${title}</div><div class="text-muted" style="font-size:0.75rem">${detail}</div>`;
+      stepLog.prepend(item);
+    }
+
+    function render() {
+      capPill.textContent = `Size: ${stack.length} / ${MAX_CAP}`;
+      sizeStat.textContent = stack.length;
+      topStat.textContent = stack.length ? stack[stack.length - 1] : "—";
+      poppedStat.textContent = lastPopped !== null ? lastPopped : "—";
+
+      stackBucket.innerHTML = "";
+      if (stack.length === 0) {
+        stackBucket.innerHTML = `<div class="text-center text-muted small my-auto">Stack Empty</div>`;
+        return;
+      }
+
+      stack.forEach((val, idx) => {
+        const slot = document.createElement("div");
+        const isTop = idx === stack.length - 1;
+        slot.className = "stack-slot";
+        if (isTop) slot.classList.add(isPeeking ? "is-peek" : "is-top");
+
+        slot.innerHTML = `
+          <span class="idx-tag">[${idx}]</span>
+          <span>${val}</span>
+          <span>${isTop ? `<span class="top-badge">TOP</span>` : ""}</span>
+        `;
+        stackBucket.appendChild(slot);
+      });
+    }
+
+    pushBtn.addEventListener("click", () => {
+      const v = Number(valInput.value);
+      if (!Number.isFinite(v)) {
+        inputError.textContent = "Enter a valid number.";
+        inputError.classList.remove("d-none");
+        return;
+      }
+      if (stack.length >= MAX_CAP) {
+        inputError.textContent = `Stack Overflow! Max capacity is ${MAX_CAP}.`;
+        inputError.classList.remove("d-none");
+        return;
+      }
+      inputError.classList.add("d-none");
+      isPeeking = false;
+      stack.push(v);
+      logOp("push", "PUSH", `Pushed ${v}`, `Placed ${v} at top index ${stack.length - 1}.`);
+      render();
+    });
+
+    popBtn.addEventListener("click", () => {
+      if (stack.length === 0) {
+        inputError.textContent = "Stack Underflow! Stack is empty.";
+        inputError.classList.remove("d-none");
+        return;
+      }
+      inputError.classList.add("d-none");
+      isPeeking = false;
+      lastPopped = stack.pop();
+      logOp("pop", "POP", `Popped ${lastPopped}`, `Removed top element; new size is ${stack.length}.`);
+      render();
+    });
+
+    peekBtn.addEventListener("click", () => {
+      if (stack.length === 0) {
+        inputError.textContent = "Stack is empty — nothing to peek.";
+        inputError.classList.remove("d-none");
+        return;
+      }
+      inputError.classList.add("d-none");
+      isPeeking = true;
+      const topVal = stack[stack.length - 1];
+      logOp("peek", "PEEK", `Top element is ${topVal}`, `Read index ${stack.length - 1} without removing.`);
+      render();
+    });
+
+    clearBtn.addEventListener("click", () => {
+      inputError.classList.add("d-none");
+      isPeeking = false;
+      stack = [];
+      lastPopped = null;
+      logOp("info", "CLEAR", "Stack Cleared", "All elements removed.");
+      render();
+    });
+
+    document.querySelectorAll(".preset-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        inputError.classList.add("d-none");
+        isPeeking = false;
+        stack = btn.dataset.preset.split(",").map((s) => Number(s.trim()));
+        lastPopped = null;
+        logOp("info", "PRESET", "Preset Loaded", `Stack: [${stack.join(", ")}] (top = ${stack[stack.length - 1]}).`);
+        render();
+      });
+    });
+
+    logOp("info", "READY", "Stack Initialized", "Loaded [10, 20, 30] with TOP = 30.");
+    render();
+  </script>
+</body>
+</html>

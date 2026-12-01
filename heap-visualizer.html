@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Heap Operations Studio — Min-Heap &amp; Max-Heap Visualizer</title>
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg-canvas: #f5f5f7;
+      --bg-card: #ffffff;
+      --bg-subtle: #f2f2f7;
+      --text-primary: #1d1d1f;
+      --text-secondary: #6e6e73;
+      --text-muted: #86868b;
+      --border-light: rgba(0, 0, 0, 0.08);
+      --apple-blue: #0071e3;
+      --apple-blue-hover: #0077ed;
+      --apple-green: #34c759;
+      --apple-orange: #ff9500;
+      --apple-red: #ff3b30;
+      --apple-purple: #af52de;
+      --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.045);
+      --radius-lg: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+        "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      margin: 0;
+      padding: 0;
+    }
+
+    .app-header {
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid var(--border-light);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .brand-title { font-size: 1.15rem; font-weight: 600; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 0.8rem; color: var(--text-secondary); }
+
+    .apple-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+    }
+
+    .form-control, .form-select {
+      border-radius: 10px;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      background-color: #fbfbfd;
+      font-size: 0.9rem;
+      padding: 0.48rem 0.75rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .form-control:focus, .form-select:focus {
+      border-color: var(--apple-blue);
+      box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.16);
+      background-color: #ffffff;
+    }
+
+    .btn-apple {
+      border-radius: 10px;
+      font-weight: 500;
+      font-size: 0.875rem;
+      padding: 0.48rem 0.95rem;
+      border: none;
+      transition: all 0.18s ease;
+    }
+
+    .btn-apple-primary { background-color: var(--apple-blue); color: #fff; }
+    .btn-apple-primary:hover:not(:disabled) {
+      background-color: var(--apple-blue-hover);
+      color: #fff;
+      transform: translateY(-0.5px);
+    }
+
+    .btn-apple-secondary { background-color: var(--bg-subtle); color: var(--text-primary); }
+    .btn-apple-secondary:hover:not(:disabled) { background-color: #e5e5ea; color: var(--text-primary); }
+
+    .btn-apple-danger { background-color: rgba(255, 59, 48, 0.1); color: var(--apple-red); }
+    .btn-apple-danger:hover:not(:disabled) { background-color: rgba(255, 59, 48, 0.18); color: var(--apple-red); }
+    .btn-apple:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .preset-pill {
+      font-size: 0.76rem;
+      font-weight: 500;
+      padding: 0.28rem 0.68rem;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .preset-pill:hover { background: #e5e5ea; color: var(--text-primary); }
+
+    .mode-switch {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      padding: 3px;
+      border-radius: 10px;
+      gap: 2px;
+    }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      padding: 5px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .mode-btn.active {
+      background: #ffffff;
+      color: var(--apple-blue);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+
+    .step-banner {
+      background: #fbfbfd;
+      border-bottom: 1px solid var(--border-light);
+      border-top-left-radius: var(--radius-lg);
+      border-top-right-radius: var(--radius-lg);
+      padding: 0.9rem 1.25rem;
+    }
+
+    .phase-badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 0.28rem 0.62rem;
+      border-radius: 999px;
+      display: inline-block;
+    }
+    .phase-insert { background: rgba(175, 82, 222, 0.14); color: var(--apple-purple); }
+    .phase-compare { background: rgba(0, 113, 227, 0.12); color: var(--apple-blue); }
+    .phase-swap { background: rgba(255, 59, 48, 0.12); color: var(--apple-red); }
+    .phase-extract { background: rgba(255, 149, 0, 0.14); color: #b86200; }
+    .phase-done { background: rgba(52, 199, 89, 0.14); color: #1f8a3d; }
+    .phase-info { background: rgba(142, 142, 147, 0.14); color: var(--text-secondary); }
+
+    .canvas-wrap {
+      position: relative;
+      height: 360px;
+      width: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #ffffff 0%, #fafafa 100%);
+    }
+
+    #heapSvg { width: 100%; height: 100%; display: block; }
+
+    .array-strip-wrap {
+      background: #fbfbfd;
+      border-top: 1px solid var(--border-light);
+      border-bottom-left-radius: var(--radius-lg);
+      border-bottom-right-radius: var(--radius-lg);
+      padding: 12px 16px;
+    }
+
+    .array-cells {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .arr-cell {
+      min-width: 44px;
+      padding: 5px 8px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-light);
+      background: #ffffff;
+      text-align: center;
+      transition: all 0.2s ease;
+    }
+    .arr-cell .c-val { font-size: 0.88rem; font-weight: 700; color: var(--text-primary); }
+    .arr-cell .c-idx {
+      font-size: 0.66rem;
+      color: var(--text-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .arr-cell.state-compare { border-color: var(--apple-blue); background: rgba(0, 113, 227, 0.08); }
+    .arr-cell.state-swap { border-color: var(--apple-red); background: rgba(255, 59, 48, 0.1); }
+    .arr-cell.state-focus { border-color: var(--apple-purple); background: rgba(175, 82, 222, 0.1); }
+    .arr-cell.state-ok { border-color: var(--apple-green); background: rgba(52, 199, 89, 0.08); }
+
+    .legend-bar {
+      position: absolute;
+      bottom: 10px;
+      left: 14px;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 5px 11px;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 5px;
+    }
+
+    .ds-box {
+      background: #fbfbfd;
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .step-log {
+      max-height: 290px;
+      overflow-y: auto;
+      padding: 6px;
+    }
+    .step-item {
+      padding: 8px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+      font-size: 0.82rem;
+      border-left: 3px solid transparent;
+    }
+    .step-item:hover { background-color: var(--bg-subtle); }
+    .step-item.active {
+      background-color: rgba(0, 113, 227, 0.08);
+      border-left-color: var(--apple-blue);
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header py-2 px-3 px-md-4">
+    <div class="container-fluid d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <div class="d-flex align-items-center gap-3 flex-wrap">
+        <div>
+          <div class="brand-title">Heap Operations Studio</div>
+          <div class="brand-sub">Interactive Binary Heap — Insert, Extract Root &amp; Floyd Heapify</div>
+        </div>
+        <div class="mode-switch" role="group" aria-label="Heap Type">
+          <button type="button" class="mode-btn active" id="maxHeapBtn">Max-Heap</button>
+          <button type="button" class="mode-btn" id="minHeapBtn">Min-Heap</button>
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="small text-secondary me-1">Build Presets:</span>
+        <button class="preset-pill" data-preset="10, 40, 20, 50, 30, 70, 60">7 Nodes</button>
+        <button class="preset-pill" data-preset="15, 25, 8, 42, 12, 35, 60, 19, 5">9 Nodes</button>
+        <button class="preset-pill" data-preset="5, 10, 15, 20, 25, 30, 35">Ascending</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container-fluid px-3 px-md-4 py-3">
+    <div class="apple-card p-3 mb-3">
+      <div class="row g-3 align-items-center">
+        <div class="col-lg-7">
+          <div class="d-flex flex-wrap gap-2 align-items-center">
+            <div class="input-group" style="max-width: 220px;">
+              <input type="number" id="insertInput" class="form-control" placeholder="Value" value="75" />
+              <button class="btn btn-apple btn-apple-primary" id="insertBtn">Insert</button>
+            </div>
+
+            <button class="btn btn-apple btn-apple-secondary" id="extractBtn">Extract Max</button>
+            <button class="btn btn-apple btn-apple-danger" id="clearBtn">Clear</button>
+
+            <div class="input-group flex-fill" style="min-width: 240px;">
+              <input
+                type="text"
+                id="buildInput"
+                class="form-control"
+                placeholder="CSV array e.g. 10, 40, 20, 50, 30"
+                value="10, 40, 20, 50, 30, 70, 60"
+              />
+              <button class="btn btn-apple btn-apple-secondary" id="heapifyBtn">Build Heap</button>
+            </div>
+          </div>
+          <div id="inputError" class="text-danger small mt-1 d-none"></div>
+        </div>
+
+        <div class="col-lg-5">
+          <div class="d-flex flex-wrap align-items-center justify-content-lg-end gap-2">
+            <div class="btn-group" role="group">
+              <button class="btn btn-apple btn-apple-secondary" id="firstBtn" title="First Step">⏮</button>
+              <button class="btn btn-apple btn-apple-secondary" id="prevBtn" title="Previous Step">◀ Prev</button>
+              <button class="btn btn-apple btn-apple-primary" id="playPauseBtn" style="min-width: 92px">▶ Play</button>
+              <button class="btn btn-apple btn-apple-secondary" id="nextBtn" title="Next Step">Next ▶</button>
+              <button class="btn btn-apple btn-apple-secondary" id="lastBtn" title="Last Step">⏭</button>
+            </div>
+            <select id="speedSelect" class="form-select" style="width: auto">
+              <option value="1300">0.5×</option>
+              <option value="750" selected>1×</option>
+              <option value="400">1.5×</option>
+              <option value="180">2.5×</option>
+            </select>
+          </div>
+          <div class="d-flex align-items-center gap-2 mt-2">
+            <input type="range" class="form-range flex-fill mb-0" id="stepScrubber" min="0" max="0" value="0" />
+            <span class="badge rounded-pill text-bg-light border text-secondary" id="stepCounter">0 / 0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-lg-8">
+        <div class="apple-card">
+          <div class="step-banner d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <span id="phaseBadge" class="phase-badge phase-info">READY</span>
+              <span id="stepTitle" class="fw-semibold" style="font-size: 0.95rem">Heap Ready</span>
+            </div>
+            <div id="rootPill" class="small fw-medium text-muted"></div>
+          </div>
+
+          <div class="px-3 py-2 bg-white border-bottom small text-secondary" id="stepDetail">
+            Insert, Extract Root, or Build Heap to watch Sift-Up and Sift-Down in both tree and array views.
+          </div>
+
+          <div class="canvas-wrap">
+            <svg id="heapSvg" viewBox="0 0 800 360" preserveAspectRatio="xMidYMid meet"></svg>
+            <div class="legend-bar">
+              <span><span class="legend-dot" style="background: #af52de"></span>Inserted / Target</span>
+              <span><span class="legend-dot" style="background: #0071e3"></span>Comparing</span>
+              <span><span class="legend-dot" style="background: #ff3b30"></span>Swapping</span>
+              <span><span class="legend-dot" style="background: #34c759"></span>Valid / Settled</span>
+            </div>
+          </div>
+
+          <div class="array-strip-wrap">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="small fw-semibold text-secondary">0-INDEXED ARRAY REPRESENTATION</span>
+              <span class="text-muted" style="font-size: 0.74rem">parent(i) = ⌊(i−1)/2⌋ · left = 2i+1 · right = 2i+2</span>
+            </div>
+            <div id="arrayCells" class="array-cells"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4 d-flex flex-column gap-3">
+        <div class="apple-card p-3">
+          <div class="ds-box mb-2">
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="small fw-semibold text-secondary">HEAP SUMMARY</span>
+              <span class="badge text-bg-light border text-secondary" id="heapSizeBadge">0 nodes</span>
+            </div>
+            <div class="mt-2 small text-secondary" id="heapMetaText">
+              Mode: <strong>Max-Heap</strong> (parent ≥ children)
+            </div>
+          </div>
+          <div class="ds-box">
+            <div class="small fw-semibold text-secondary mb-1">LAST EXTRACTED VALUE</div>
+            <div id="extractedView" class="fw-bold fs-5 text-dark">—</div>
+          </div>
+        </div>
+
+        <div class="apple-card flex-fill">
+          <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center">
+            <span class="fw-semibold small">Operation Micro-Steps</span>
+            <span class="text-muted" style="font-size: 0.74rem">Click any step to jump</span>
+          </div>
+          <div class="step-log" id="stepLog">
+            <div class="text-center text-muted small py-4">No steps generated yet.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const maxHeapBtn = document.getElementById("maxHeapBtn");
+    const minHeapBtn = document.getElementById("minHeapBtn");
+    const insertInput = document.getElementById("insertInput");
+    const insertBtn = document.getElementById("insertBtn");
+    const extractBtn = document.getElementById("extractBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const buildInput = document.getElementById("buildInput");
+    const heapifyBtn = document.getElementById("heapifyBtn");
+    const inputError = document.getElementById("inputError");
+
+    const firstBtn = document.getElementById("firstBtn");
+    const prevBtn = document.getElementById("prevBtn");
+    const playPauseBtn = document.getElementById("playPauseBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const lastBtn = document.getElementById("lastBtn");
+    const speedSelect = document.getElementById("speedSelect");
+    const stepScrubber = document.getElementById("stepScrubber");
+    const stepCounter = document.getElementById("stepCounter");
+
+    const phaseBadge = document.getElementById("phaseBadge");
+    const stepTitle = document.getElementById("stepTitle");
+    const stepDetail = document.getElementById("stepDetail");
+    const rootPill = document.getElementById("rootPill");
+    const heapSvg = document.getElementById("heapSvg");
+    const arrayCells = document.getElementById("arrayCells");
+    const heapSizeBadge = document.getElementById("heapSizeBadge");
+    const heapMetaText = document.getElementById("heapMetaText");
+    const extractedView = document.getElementById("extractedView");
+    const stepLog = document.getElementById("stepLog");
+
+    let isMaxHeap = true;
+    let heap = [];
+    let steps = [];
+    let currentStepIdx = 0;
+    let timer = null;
+    let lastExtracted = null;
+
+    function shouldSwap(parentVal, childVal) {
+      return isMaxHeap ? childVal > parentVal : childVal < parentVal;
+    }
+
+    function betterChild(a, b) {
+      return isMaxHeap ? a >= b : a <= b;
+    }
+
+    function recordStep(list, phase, title, detail, opts = {}) {
+      list.push({
+        phase,
+        title,
+        detail,
+        heap: [...heap],
+        comparing: opts.comparing || [],
+        swapping: opts.swapping || [],
+        focus: opts.focus ?? -1,
+        ok: opts.ok || [],
+        extracted: opts.extracted ?? lastExtracted
+      });
+    }
+
+    function siftUpSteps(startIdx, list) {
+      let i = startIdx;
+      while (i > 0) {
+        const p = Math.floor((i - 1) / 2);
+        recordStep(
+          list,
+          "compare",
+          `Sift-Up: Compare child [${i}] (${heap[i]}) with parent [${p}] (${heap[p]})`,
+          shouldSwap(heap[p], heap[i])
+            ? `${heap[i]} violates ${isMaxHeap ? "Max-Heap" : "Min-Heap"} order against ${heap[p]} — swap.`
+            : `${heap[i]} satisfies heap property with parent ${heap[p]} — stop.`,
+          { comparing: [i, p], focus: i }
+        );
+
+        if (shouldSwap(heap[p], heap[i])) {
+          [heap[p], heap[i]] = [heap[i], heap[p]];
+          recordStep(
+            list,
+            "swap",
+            `Swap indices ${i} and ${p}`,
+            `Moved ${heap[p]} up to index ${p}.`,
+            { swapping: [i, p] }
+          );
+          i = p;
+        } else {
+          break;
+        }
+      }
+      recordStep(list, "done", "Heap Property Restored", `Element settled at index ${i}.`, { ok: [i] });
+    }
+
+    function siftDownSteps(startIdx, n, list) {
+      let i = startIdx;
+      while (true) {
+        const left = 2 * i + 1;
+        const right = 2 * i + 2;
+        let target = i;
+
+        if (left < n) {
+          recordStep(
+            list,
+            "compare",
+            `Sift-Down: Compare [${i}] (${heap[i]}) with left child [${left}] (${heap[left]})`,
+            shouldSwap(heap[target], heap[left])
+              ? `Left child ${heap[left]} is ${isMaxHeap ? "larger" : "smaller"} — candidate for swap.`
+              : `Parent ${heap[target]} beats left child ${heap[left]}.`,
+            { comparing: [i, left] }
+          );
+          if (shouldSwap(heap[target], heap[left])) target = left;
+        }
+
+        if (right < n) {
+          recordStep(
+            list,
+            "compare",
+            `Sift-Down: Compare candidate [${target}] (${heap[target]}) with right child [${right}] (${heap[right]})`,
+            shouldSwap(heap[target], heap[right])
+              ? `Right child ${heap[right]} is ${isMaxHeap ? "larger" : "smaller"} — select [${right}].`
+              : `Candidate [${target}] (${heap[target]}) remains best.`,
+            { comparing: [target, right] }
+          );
+          if (shouldSwap(heap[target], heap[right])) target = right;
+        }
+
+        if (target !== i) {
+          [heap[i], heap[target]] = [heap[target], heap[i]];
+          recordStep(
+            list,
+            "swap",
+            `Swap [${i}] and [${target}]`,
+            `Sank ${heap[target]} down to index ${target}; promoted ${heap[i]} to ${i}.`,
+            { swapping: [i, target] }
+          );
+          i = target;
+        } else {
+          break;
+        }
+      }
+    }
+
+    function runBuildHeap(nums) {
+      stopPlayback();
+      heap = [...nums];
+      lastExtracted = null;
+      const list = [];
+      recordStep(list, "info", "Initial Array Loaded", `Starting Floyd's O(n) Build-Heap on [${heap.join(", ")}].`);
+
+      for (let i = Math.floor(heap.length / 2) - 1; i >= 0; i--) {
+        recordStep(list, "insert", `Heapify Subtree at index ${i}`, `Sifting down node [${i}] = ${heap[i]}.`, { focus: i });
+        siftDownSteps(i, heap.length, list);
+      }
+
+      recordStep(
+        list,
+        "done",
+        `${isMaxHeap ? "Max-Heap" : "Min-Heap"} Built`,
+        `Root is ${heap[0]} at index 0.`,
+        { ok: heap.map((_, idx) => idx) }
+      );
+      applySteps(list, true);
+    }
+
+    function runInsert() {
+      const val = Number(insertInput.value);
+      if (!Number.isFinite(val)) {
+        showError("Enter a valid number to insert.");
+        return;
+      }
+      if (heap.length >= 15) {
+        showError("Maximum 15 nodes for clean tree layout.");
+        return;
+      }
+      clearError();
+      stopPlayback();
+      const list = [];
+      heap.push(val);
+      const idx = heap.length - 1;
+      recordStep(list, "insert", `Append ${val} at index ${idx}`, `Placed ${val} at the next available leaf slot [${idx}].`, { focus: idx });
+      siftUpSteps(idx, list);
+      applySteps(list, true);
+    }
+
+    function runExtract() {
+      if (heap.length === 0) {
+        showError("Heap is empty.");
+        return;
+      }
+      clearError();
+      stopPlayback();
+      const list = [];
+      const rootVal = heap[0];
+      lastExtracted = rootVal;
+      recordStep(
+        list,
+        "extract",
+        `Extract Root (${rootVal})`,
+        `Saving root value ${rootVal} and preparing to move last leaf [${heap.length - 1}] to root.`,
+        { focus: 0, extracted: rootVal }
+      );
+
+      if (heap.length === 1) {
+        heap.pop();
+        recordStep(list, "done", `Extracted ${rootVal}`, `Heap is now empty.`, { extracted: rootVal });
+      } else {
+        const lastIdx = heap.length - 1;
+        heap[0] = heap[lastIdx];
+        heap.pop();
+        recordStep(
+          list,
+          "swap",
+          `Move last leaf (${heap[0]}) to root [0]`,
+          `Shrunk heap size to ${heap.length}; now sifting down from index 0.`,
+          { focus: 0, extracted: rootVal }
+        );
+        siftDownSteps(0, heap.length, list);
+        recordStep(
+          list,
+          "done",
+          `Extract Complete — Returned ${rootVal}`,
+          `New root is ${heap[0]}.`,
+          { ok: [0], extracted: rootVal }
+        );
+      }
+      applySteps(list, true);
+    }
+
+    function applySteps(list, autoPlay) {
+      steps = list;
+      stepScrubber.max = Math.max(0, steps.length - 1);
+      renderStepLog();
+      renderStep(0);
+      if (autoPlay && steps.length > 1) togglePlayback();
+    }
+
+    function computeNodePositions(n) {
+      const positions = [];
+      const width = 800;
+      const topY = 46;
+      const levelH = 74;
+      for (let i = 0; i < n; i++) {
+        const level = Math.floor(Math.log2(i + 1));
+        const levelStart = Math.pow(2, level) - 1;
+        const posInLevel = i - levelStart;
+        const slots = Math.pow(2, level);
+        const x = ((posInLevel + 0.5) / slots) * (width - 60) + 30;
+        const y = topY + level * levelH;
+        positions.push({ x, y });
+      }
+      return positions;
+    }
+
+    function renderStep(idx) {
+      if (!steps.length) return;
+      currentStepIdx = Math.max(0, Math.min(idx, steps.length - 1));
+      const s = steps[currentStepIdx];
+
+      const phaseMap = {
+        insert: ["phase-insert", "INSERT / HEAPIFY"],
+        compare: ["phase-compare", "COMPARE"],
+        swap: ["phase-swap", "SWAP"],
+        extract: ["phase-extract", "EXTRACT"],
+        done: ["phase-done", "DONE"],
+        info: ["phase-info", "READY"]
+      };
+      const [cls, label] = phaseMap[s.phase] || phaseMap.info;
+      phaseBadge.className = `phase-badge ${cls}`;
+      phaseBadge.textContent = label;
+      stepTitle.textContent = s.title;
+      stepDetail.textContent = s.detail;
+      rootPill.textContent = s.heap.length ? `Root: ${s.heap[0]}` : "Empty Heap";
+
+      heapSizeBadge.textContent = `${s.heap.length} nodes`;
+      heapMetaText.innerHTML = `Mode: <strong>${isMaxHeap ? "Max-Heap" : "Min-Heap"}</strong> (${isMaxHeap ? "parent ≥ children" : "parent ≤ children"})`;
+      extractedView.textContent = s.extracted !== null && s.extracted !== undefined ? s.extracted : "—";
+
+      stepScrubber.value = currentStepIdx;
+      stepCounter.textContent = `${currentStepIdx + 1} / ${steps.length}`;
+
+      // Render SVG Tree
+      const pos = computeNodePositions(s.heap.length);
+      let svgHtml = "";
+      for (let i = 1; i < s.heap.length; i++) {
+        const p = Math.floor((i - 1) / 2);
+        const isSwapEdge = s.swapping.includes(i) && s.swapping.includes(p);
+        const isCmpEdge = s.comparing.includes(i) && s.comparing.includes(p);
+        const stroke = isSwapEdge ? "#ff3b30" : isCmpEdge ? "#0071e3" : "#d1d1d6";
+        const sw = isSwapEdge || isCmpEdge ? 3.2 : 2;
+        svgHtml += `<line x1="${pos[p].x}" y1="${pos[p].y}" x2="${pos[i].x}" y2="${pos[i].y}" stroke="${stroke}" stroke-width="${sw}" />`;
+      }
+
+      for (let i = 0; i < s.heap.length; i++) {
+        const { x, y } = pos[i];
+        let fill = "#ffffff";
+        let stroke = "#8e8e93";
+        let textCol = "#1d1d1f";
+
+        if (s.swapping.includes(i)) {
+          fill = "#ff3b30"; stroke = "#ff3b30"; textCol = "#ffffff";
+        } else if (s.comparing.includes(i)) {
+          fill = "#0071e3"; stroke = "#0071e3"; textCol = "#ffffff";
+        } else if (s.focus === i) {
+          fill = "#af52de"; stroke = "#af52de"; textCol = "#ffffff";
+        } else if (s.ok.includes(i)) {
+          fill = "#34c759"; stroke = "#34c759"; textCol = "#ffffff";
+        }
+
+        svgHtml += `
+          <g>
+            <circle cx="${x}" cy="${y}" r="22" fill="${fill}" stroke="${stroke}" stroke-width="2.5" />
+            <text x="${x}" y="${y + 5}" text-anchor="middle" font-size="13" font-weight="700" fill="${textCol}">${s.heap[i]}</text>
+            <text x="${x}" y="${y + 36}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#86868b">[${i}]</text>
+          </g>
+        `;
+      }
+      if (s.heap.length === 0) {
+        svgHtml = `<text x="400" y="180" text-anchor="middle" font-size="14" fill="#86868b">Heap is empty. Insert a value or Build Heap.</text>`;
+      }
+      heapSvg.innerHTML = svgHtml;
+
+      // Render Array Cells
+      arrayCells.innerHTML = "";
+      if (s.heap.length === 0) {
+        arrayCells.innerHTML = `<span class="text-muted small">Empty []</span>`;
+      } else {
+        s.heap.forEach((v, i) => {
+          const cell = document.createElement("div");
+          cell.className = "arr-cell";
+          if (s.swapping.includes(i)) cell.classList.add("state-swap");
+          else if (s.comparing.includes(i)) cell.classList.add("state-compare");
+          else if (s.focus === i) cell.classList.add("state-focus");
+          else if (s.ok.includes(i)) cell.classList.add("state-ok");
+
+          cell.innerHTML = `<div class="c-val">${v}</div><div class="c-idx">[${i}]</div>`;
+          arrayCells.appendChild(cell);
+        });
+      }
+
+      document.querySelectorAll(".step-item").forEach((el, i) => {
+        el.classList.toggle("active", i === currentStepIdx);
+      });
+      const activeItem = stepLog.querySelector(".step-item.active");
+      if (activeItem) activeItem.scrollIntoView({ block: "nearest" });
+
+      updatePlaybackButtons();
+    }
+
+    function renderStepLog() {
+      stepLog.innerHTML = "";
+      steps.forEach((s, i) => {
+        const div = document.createElement("div");
+        div.className = "step-item";
+        div.innerHTML = `<div class="fw-semibold text-dark">${i + 1}. ${s.title}</div><div class="text-muted" style="font-size:0.75rem">${s.detail}</div>`;
+        div.addEventListener("click", () => {
+          stopPlayback();
+          renderStep(i);
+        });
+        stepLog.appendChild(div);
+      });
+    }
+
+    function updatePlaybackButtons() {
+      const atStart = currentStepIdx <= 0;
+      const atEnd = currentStepIdx >= steps.length - 1;
+      firstBtn.disabled = atStart;
+      prevBtn.disabled = atStart;
+      nextBtn.disabled = atEnd;
+      lastBtn.disabled = atEnd;
+      playPauseBtn.textContent = timer ? "⏸ Pause" : atEnd ? "↺ Replay" : "▶ Play";
+    }
+
+    function stopPlayback() {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+      updatePlaybackButtons();
+    }
+
+    function togglePlayback() {
+      if (timer) {
+        stopPlayback();
+        return;
+      }
+      if (currentStepIdx >= steps.length - 1) currentStepIdx = 0;
+      const speed = Number(speedSelect.value);
+      timer = setInterval(() => {
+        if (currentStepIdx >= steps.length - 1) {
+          stopPlayback();
+        } else {
+          renderStep(currentStepIdx + 1);
+        }
+      }, speed);
+      updatePlaybackButtons();
+    }
+
+    function showError(msg) {
+      inputError.textContent = msg;
+      inputError.classList.remove("d-none");
+    }
+    function clearError() {
+      inputError.classList.add("d-none");
+    }
+
+    function setHeapMode(maxMode) {
+      isMaxHeap = maxMode;
+      maxHeapBtn.classList.toggle("active", maxMode);
+      minHeapBtn.classList.toggle("active", !maxMode);
+      extractBtn.textContent = maxMode ? "Extract Max" : "Extract Min";
+      if (heap.length > 0) {
+        runBuildHeap(heap);
+      } else {
+        const list = [];
+        recordStep(list, "info", `Switched to ${maxMode ? "Max-Heap" : "Min-Heap"}`, "Heap is currently empty.");
+        applySteps(list, false);
+      }
+    }
+
+    maxHeapBtn.addEventListener("click", () => setHeapMode(true));
+    minHeapBtn.addEventListener("click", () => setHeapMode(false));
+    insertBtn.addEventListener("click", runInsert);
+    extractBtn.addEventListener("click", runExtract);
+    clearBtn.addEventListener("click", () => {
+      stopPlayback();
+      heap = [];
+      lastExtracted = null;
+      const list = [];
+      recordStep(list, "info", "Heap Cleared", "Insert elements or click Build Heap to start.");
+      applySteps(list, false);
+    });
+
+    heapifyBtn.addEventListener("click", () => {
+      const tokens = buildInput.value.split(",").map((s) => s.trim()).filter((s) => s !== "");
+      if (tokens.length === 0 || tokens.length > 15) {
+        showError("Enter between 1 and 15 comma-separated numbers.");
+        return;
+      }
+      const nums = [];
+      for (const t of tokens) {
+        const n = Number(t);
+        if (!Number.isFinite(n)) {
+          showError(`Invalid number "${t}".`);
+          return;
+        }
+        nums.push(n);
+      }
+      clearError();
+      runBuildHeap(nums);
+    });
+
+    document.querySelectorAll(".preset-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        buildInput.value = btn.dataset.preset;
+        heapifyBtn.click();
+      });
+    });
+
+    firstBtn.addEventListener("click", () => { stopPlayback(); renderStep(0); });
+    prevBtn.addEventListener("click", () => { stopPlayback(); renderStep(currentStepIdx - 1); });
+    nextBtn.addEventListener("click", () => { stopPlayback(); renderStep(currentStepIdx + 1); });
+    lastBtn.addEventListener("click", () => { stopPlayback(); renderStep(steps.length - 1); });
+    playPauseBtn.addEventListener("click", togglePlayback);
+    stepScrubber.addEventListener("input", (e) => {
+      stopPlayback();
+      renderStep(Number(e.target.value));
+    });
+    speedSelect.addEventListener("change", () => {
+      if (timer) {
+        stopPlayback();
+        togglePlayback();
+      }
+    });
+
+    // Initialize with default 7-node heap
+    runBuildHeap([10, 40, 20, 50, 30, 70, 60]);
+    stopPlayback();
+    renderStep(steps.length - 1);
+  </script>
+</body>
+</html>

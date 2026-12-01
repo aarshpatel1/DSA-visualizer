@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deque Studio — Double-Ended Queue Visualizer</title>
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg-canvas: #f5f5f7;
+      --bg-card: #ffffff;
+      --bg-subtle: #f2f2f7;
+      --text-primary: #1d1d1f;
+      --text-secondary: #6e6e73;
+      --text-muted: #86868b;
+      --border-light: rgba(0, 0, 0, 0.08);
+      --apple-blue: #0071e3;
+      --apple-blue-hover: #0077ed;
+      --apple-green: #34c759;
+      --apple-orange: #ff9500;
+      --apple-red: #ff3b30;
+      --apple-purple: #af52de;
+      --apple-teal: #30b0c7;
+      --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.045);
+      --radius-lg: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+        "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      margin: 0;
+      padding: 0;
+    }
+
+    .app-header {
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid var(--border-light);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .brand-title { font-size: 1.15rem; font-weight: 600; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 0.8rem; color: var(--text-secondary); }
+
+    .apple-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+    }
+
+    .form-control {
+      border-radius: 10px;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      background-color: #fbfbfd;
+      font-size: 0.9rem;
+      padding: 0.46rem 0.72rem;
+    }
+
+    .form-control:focus {
+      border-color: var(--apple-blue);
+      box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.16);
+      background-color: #ffffff;
+    }
+
+    .btn-apple {
+      border-radius: 10px;
+      font-weight: 500;
+      font-size: 0.85rem;
+      padding: 0.46rem 0.85rem;
+      border: none;
+      transition: all 0.18s ease;
+    }
+    .btn-apple-primary { background-color: var(--apple-blue); color: #fff; }
+    .btn-apple-primary:hover:not(:disabled) { background-color: var(--apple-blue-hover); color: #fff; }
+    .btn-apple-secondary { background-color: var(--bg-subtle); color: var(--text-primary); }
+    .btn-apple-secondary:hover:not(:disabled) { background-color: #e5e5ea; }
+    .btn-apple-danger { background-color: rgba(255, 59, 48, 0.1); color: var(--apple-red); }
+    .btn-apple-danger:hover:not(:disabled) { background-color: rgba(255, 59, 48, 0.18); }
+
+    .preset-pill {
+      font-size: 0.76rem;
+      font-weight: 500;
+      padding: 0.28rem 0.68rem;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    .preset-pill:hover { background: #e5e5ea; color: var(--text-primary); }
+
+    .step-banner {
+      background: #fbfbfd;
+      border-bottom: 1px solid var(--border-light);
+      border-top-left-radius: var(--radius-lg);
+      border-top-right-radius: var(--radius-lg);
+      padding: 0.9rem 1.25rem;
+    }
+
+    .phase-badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 0.28rem 0.62rem;
+      border-radius: 999px;
+      display: inline-block;
+    }
+    .phase-push { background: rgba(0, 113, 227, 0.12); color: var(--apple-blue); }
+    .phase-pop { background: rgba(255, 59, 48, 0.12); color: var(--apple-red); }
+    .phase-info { background: rgba(142, 142, 147, 0.14); color: var(--text-secondary); }
+
+    .canvas-wrap {
+      position: relative;
+      height: 360px;
+      width: 100%;
+      background: radial-gradient(circle at 50% 35%, #ffffff 0%, #fafafa 100%);
+      border-bottom-left-radius: var(--radius-lg);
+      border-bottom-right-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      overflow-x: auto;
+    }
+
+    .deque-pipe {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 92px;
+      padding: 14px 20px;
+      border-top: 2.5px solid #c7c7cc;
+      border-bottom: 2.5px solid #c7c7cc;
+      background: rgba(255, 255, 255, 0.75);
+      min-width: 340px;
+      justify-content: center;
+    }
+
+    .dq-cell {
+      min-width: 64px;
+      height: 60px;
+      border-radius: 12px;
+      border: 1.8px solid rgba(0, 0, 0, 0.12);
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+
+    .dq-cell.is-front { border-color: var(--apple-purple); background: rgba(175, 82, 222, 0.08); }
+    .dq-cell.is-rear { border-color: var(--apple-blue); background: rgba(0, 113, 227, 0.08); }
+
+    .dq-val { font-size: 1rem; font-weight: 700; color: var(--text-primary); }
+    .dq-idx {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .dq-ptr {
+      position: absolute;
+      top: -28px;
+      font-size: 0.66rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      color: #fff;
+      white-space: nowrap;
+    }
+    .ptr-front { background: var(--apple-purple); }
+    .ptr-rear { background: var(--apple-blue); }
+
+    .stat-box {
+      background: var(--bg-subtle);
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .stat-val { font-size: 1.2rem; font-weight: 700; color: var(--text-primary); }
+    .stat-lbl { font-size: 0.72rem; color: var(--text-secondary); font-weight: 500; }
+
+    .step-log {
+      max-height: 290px;
+      overflow-y: auto;
+      padding: 6px;
+    }
+    .step-item {
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      border-left: 3px solid var(--apple-purple);
+      background-color: rgba(175, 82, 222, 0.05);
+      margin-bottom: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header py-2 px-3 px-md-4">
+    <div class="container-fluid d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <div>
+        <div class="brand-title">Doubly Queue (Deque) Studio</div>
+        <div class="brand-sub">Double-Ended Queue — O(1) Push &amp; Pop on Both Front and Back</div>
+      </div>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="small text-secondary me-1">Presets:</span>
+        <button class="preset-pill" data-preset="10, 20, 30">3 Items</button>
+        <button class="preset-pill" data-preset="5, 12, 18, 25, 40">5 Items</button>
+        <button class="preset-pill" data-preset="1, 2, 3, 4, 5, 6, 7, 8">Full (8)</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container-fluid px-3 px-md-4 py-3">
+    <div class="apple-card p-3 mb-3">
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <input type="number" id="valInput" class="form-control" placeholder="Value" value="42" style="max-width: 110px;" />
+        <button class="btn btn-apple btn-apple-primary" id="pushFrontBtn">Push Front</button>
+        <button class="btn btn-apple btn-apple-primary" id="pushBackBtn">Push Back</button>
+        <button class="btn btn-apple btn-apple-danger" id="popFrontBtn">Pop Front</button>
+        <button class="btn btn-apple btn-apple-danger" id="popBackBtn">Pop Back</button>
+        <button class="btn btn-apple btn-apple-danger" id="clearBtn">Clear</button>
+        <div id="inputError" class="text-danger small ms-2 d-none"></div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-lg-8">
+        <div class="apple-card">
+          <div class="step-banner d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-center gap-2">
+              <span id="phaseBadge" class="phase-badge phase-info">READY</span>
+              <span id="stepTitle" class="fw-semibold" style="font-size: 0.95rem">Deque Initialized</span>
+            </div>
+            <div id="capPill" class="small fw-medium text-muted">Size: 3 / 8</div>
+          </div>
+
+          <div class="px-3 py-2 bg-white border-bottom small text-secondary" id="stepDetail">
+            Insert or remove elements from either Front or Back in O(1) time.
+          </div>
+
+          <div class="canvas-wrap">
+            <div class="d-flex align-items-center gap-3">
+              <span class="small fw-semibold text-muted">⇄ FRONT</span>
+              <div class="deque-pipe" id="dequePipe"></div>
+              <span class="small fw-semibold text-muted">BACK ⇄</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4 d-flex flex-column gap-3">
+        <div class="apple-card p-3">
+          <div class="row g-2">
+            <div class="col-4">
+              <div class="stat-box">
+                <div class="stat-val" id="sizeStat">3</div>
+                <div class="stat-lbl">Size</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="stat-box">
+                <div class="stat-val" id="frontStat">10</div>
+                <div class="stat-lbl">Front</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="stat-box">
+                <div class="stat-val" id="backStat">30</div>
+                <div class="stat-lbl">Back</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="apple-card flex-fill">
+          <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center">
+            <span class="fw-semibold small">Operation Log</span>
+            <span class="text-muted" style="font-size: 0.74rem">Deque History</span>
+          </div>
+          <div class="step-log" id="stepLog"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const MAX_CAP = 8;
+    const valInput = document.getElementById("valInput");
+    const pushFrontBtn = document.getElementById("pushFrontBtn");
+    const pushBackBtn = document.getElementById("pushBackBtn");
+    const popFrontBtn = document.getElementById("popFrontBtn");
+    const popBackBtn = document.getElementById("popBackBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const inputError = document.getElementById("inputError");
+
+    const phaseBadge = document.getElementById("phaseBadge");
+    const stepTitle = document.getElementById("stepTitle");
+    const stepDetail = document.getElementById("stepDetail");
+    const capPill = document.getElementById("capPill");
+    const dequePipe = document.getElementById("dequePipe");
+
+    const sizeStat = document.getElementById("sizeStat");
+    const frontStat = document.getElementById("frontStat");
+    const backStat = document.getElementById("backStat");
+    const stepLog = document.getElementById("stepLog");
+
+    let deque = [10, 20, 30];
+
+    function logOp(phase, label, title, detail) {
+      const clsMap = { push: "phase-push", pop: "phase-pop", info: "phase-info" };
+      phaseBadge.className = `phase-badge ${clsMap[phase] || "phase-info"}`;
+      phaseBadge.textContent = label;
+      stepTitle.textContent = title;
+      stepDetail.textContent = detail;
+
+      const item = document.createElement("div");
+      item.className = "step-item";
+      item.innerHTML = `<div class="fw-semibold text-dark">${title}</div><div class="text-muted" style="font-size:0.75rem">${detail}</div>`;
+      stepLog.prepend(item);
+    }
+
+    function render() {
+      capPill.textContent = `Size: ${deque.length} / ${MAX_CAP}`;
+      sizeStat.textContent = deque.length;
+      frontStat.textContent = deque.length ? deque[0] : "—";
+      backStat.textContent = deque.length ? deque[deque.length - 1] : "—";
+
+      dequePipe.innerHTML = "";
+      if (deque.length === 0) {
+        dequePipe.innerHTML = `<span class="text-muted small">Deque Empty</span>`;
+        return;
+      }
+
+      deque.forEach((val, idx) => {
+        const cell = document.createElement("div");
+        cell.className = "dq-cell";
+        const isFront = idx === 0;
+        const isRear = idx === deque.length - 1;
+        if (isFront) cell.classList.add("is-front");
+        else if (isRear) cell.classList.add("is-rear");
+
+        let ptrHtml = "";
+        if (isFront && isRear) ptrHtml = `<div class="dq-ptr ptr-front">FRONT / BACK</div>`;
+        else if (isFront) ptrHtml = `<div class="dq-ptr ptr-front">FRONT</div>`;
+        else if (isRear) ptrHtml = `<div class="dq-ptr ptr-rear">BACK</div>`;
+
+        cell.innerHTML = `${ptrHtml}<div class="dq-val">${val}</div><div class="dq-idx">[${idx}]</div>`;
+        dequePipe.appendChild(cell);
+      });
+    }
+
+    function getVal() {
+      const v = Number(valInput.value);
+      if (!Number.isFinite(v)) {
+        inputError.textContent = "Enter a valid number.";
+        inputError.classList.remove("d-none");
+        return null;
+      }
+      if (deque.length >= MAX_CAP) {
+        inputError.textContent = `Deque Full! Max capacity is ${MAX_CAP}.`;
+        inputError.classList.remove("d-none");
+        return null;
+      }
+      inputError.classList.add("d-none");
+      return v;
+    }
+
+    pushFrontBtn.addEventListener("click", () => {
+      const v = getVal();
+      if (v === null) return;
+      deque.unshift(v);
+      logOp("push", "PUSH FRONT", `Pushed ${v} to Front`, `New front is ${v}; size is ${deque.length}.`);
+      render();
+    });
+
+    pushBackBtn.addEventListener("click", () => {
+      const v = getVal();
+      if (v === null) return;
+      deque.push(v);
+      logOp("push", "PUSH BACK", `Pushed ${v} to Back`, `New back is ${v}; size is ${deque.length}.`);
+      render();
+    });
+
+    popFrontBtn.addEventListener("click", () => {
+      if (deque.length === 0) {
+        inputError.textContent = "Deque Empty!";
+        inputError.classList.remove("d-none");
+        return;
+      }
+      inputError.classList.add("d-none");
+      const val = deque.shift();
+      logOp("pop", "POP FRONT", `Popped ${val} from Front`, `Remaining size is ${deque.length}.`);
+      render();
+    });
+
+    popBackBtn.addEventListener("click", () => {
+      if (deque.length === 0) {
+        inputError.textContent = "Deque Empty!";
+        inputError.classList.remove("d-none");
+        return;
+      }
+      inputError.classList.add("d-none");
+      const val = deque.pop();
+      logOp("pop", "POP BACK", `Popped ${val} from Back`, `Remaining size is ${deque.length}.`);
+      render();
+    });
+
+    clearBtn.addEventListener("click", () => {
+      inputError.classList.add("d-none");
+      deque = [];
+      logOp("info", "CLEAR", "Deque Cleared", "All elements removed.");
+      render();
+    });
+
+    document.querySelectorAll(".preset-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        inputError.classList.add("d-none");
+        deque = btn.dataset.preset.split(",").map((s) => Number(s.trim()));
+        logOp("info", "PRESET", "Preset Loaded", `Deque: [${deque.join(", ")}].`);
+        render();
+      });
+    });
+
+    logOp("info", "READY", "Deque Initialized", "Loaded [10, 20, 30].");
+    render();
+  </script>
+</body>
+</html>
