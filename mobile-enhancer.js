@@ -1,6 +1,23 @@
 (function () {
   const MOBILE_BP = 768;
 
+  // Prevent .step-log active item scrollIntoView from scrolling the entire page/viewport on mobile
+  const origScrollIntoView = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = function () {
+    const logContainer = this.closest && this.closest(".step-log");
+    if (logContainer) {
+      const itemTop = this.offsetTop;
+      const itemBot = itemTop + this.offsetHeight;
+      if (itemTop < logContainer.scrollTop) {
+        logContainer.scrollTop = itemTop;
+      } else if (itemBot > logContainer.scrollTop + logContainer.clientHeight) {
+        logContainer.scrollTop = itemBot - logContainer.clientHeight;
+      }
+      return;
+    }
+    return origScrollIntoView.apply(this, arguments);
+  };
+
   // Inject mobile-first responsive CSS scoped to <= 768px
   const style = document.createElement("style");
   style.textContent = `
@@ -10,7 +27,7 @@
 
     @media (max-width: 768px) {
       body.has-mobile-dock {
-        padding-bottom: 112px !important;
+        padding-bottom: 92px !important;
       }
 
       /* Compact sticky header on mobile */
@@ -19,14 +36,14 @@
         padding-bottom: 6px !important;
       }
       .app-header .brand-title {
-        font-size: 1rem !important;
+        font-size: 0.98rem !important;
       }
       .app-header .brand-sub {
         display: none !important;
       }
       .app-header .preset-pill {
         font-size: 0.7rem !important;
-        padding: 0.2rem 0.52rem !important;
+        padding: 0.2rem 0.5rem !important;
       }
 
       /* Small toggle bar button floating at top */
@@ -36,10 +53,10 @@
         justify-content: space-between;
         gap: 8px;
         position: sticky;
-        top: 46px;
+        top: 44px;
         z-index: 96;
-        padding: 6px 12px;
-        background: rgba(245, 245, 247, 0.88);
+        padding: 5px 10px;
+        background: rgba(245, 245, 247, 0.9);
         backdrop-filter: saturate(180%) blur(14px);
         -webkit-backdrop-filter: saturate(180%) blur(14px);
         border-bottom: 1px solid rgba(0, 0, 0, 0.06);
@@ -48,16 +65,17 @@
       .mobile-toggle-btn {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
+        gap: 5px;
         border: 1px solid rgba(0, 0, 0, 0.1);
         background: #ffffff;
         color: #1d1d1f;
-        font-size: 0.76rem;
+        font-size: 0.74rem;
         font-weight: 600;
-        padding: 4px 11px;
+        padding: 4px 10px;
         border-radius: 999px;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
         cursor: pointer;
+        flex-shrink: 0;
       }
       .mobile-toggle-btn.open {
         background: #0071e3;
@@ -72,25 +90,26 @@
         overflow: hidden;
         text-overflow: ellipsis;
         flex: 1;
+        min-width: 0;
         font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       }
 
       /* Floating top input card */
       .mobile-top-controls {
         position: fixed !important;
-        top: 86px !important;
-        left: 10px !important;
-        right: 10px !important;
+        top: 82px !important;
+        left: 8px !important;
+        right: 8px !important;
         z-index: 98 !important;
         margin: 0 !important;
-        padding: 12px !important;
-        background: rgba(255, 255, 255, 0.96) !important;
+        padding: 10px 12px !important;
+        background: rgba(255, 255, 255, 0.97) !important;
         backdrop-filter: saturate(180%) blur(20px) !important;
         -webkit-backdrop-filter: saturate(180%) blur(20px) !important;
         box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16) !important;
         border: 1px solid rgba(0, 0, 0, 0.1) !important;
-        border-radius: 16px !important;
-        max-height: 62vh;
+        border-radius: 14px !important;
+        max-height: 60vh;
         overflow-y: auto;
         transition: opacity 0.2s ease, transform 0.2s ease;
       }
@@ -101,61 +120,110 @@
         transform: translateY(-10px) !important;
       }
 
-      /* Floating bottom playback bar */
+      /* Compact Floating Bottom Playback Dock (No Overflow) */
       .mobile-bottom-dock {
         position: fixed !important;
-        bottom: 10px !important;
-        left: 10px !important;
-        right: 10px !important;
+        bottom: 8px !important;
+        left: 8px !important;
+        right: 8px !important;
+        width: auto !important;
+        max-width: calc(100vw - 16px) !important;
         z-index: 105 !important;
         background: rgba(255, 255, 255, 0.94) !important;
         backdrop-filter: saturate(180%) blur(20px) !important;
         -webkit-backdrop-filter: saturate(180%) blur(20px) !important;
         border: 1px solid rgba(0, 0, 0, 0.1) !important;
-        border-radius: 16px !important;
-        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14) !important;
-        padding: 8px 10px !important;
+        border-radius: 14px !important;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14) !important;
+        padding: 6px 8px !important;
+        box-sizing: border-box !important;
+        overflow: hidden !important;
+      }
+
+      /* Row 1: Prev/Next/Play + Speed dropdown on the exact same row */
+      .mobile-bottom-dock > div:first-child {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 5px !important;
+        width: 100% !important;
       }
 
       .mobile-bottom-dock .btn-group {
-        width: 100%;
-        display: flex;
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        width: auto !important;
+        display: flex !important;
       }
+
       .mobile-bottom-dock .btn-group .btn {
-        flex: 1;
-        padding: 0.44rem 0.4rem !important;
-        font-size: 0.8rem !important;
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+        padding: 0.34rem 0.2rem !important;
+        font-size: 0.72rem !important;
+        line-height: 1.2 !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
       }
+
       .mobile-bottom-dock #playPauseBtn {
-        min-width: 78px !important;
-        flex: 1.35 !important;
+        min-width: 0 !important;
+        flex: 1.4 1 0 !important;
+        font-size: 0.73rem !important;
+        padding-left: 0.3rem !important;
+        padding-right: 0.3rem !important;
       }
+
       .mobile-bottom-dock #speedSelect {
-        padding: 0.35rem 0.5rem !important;
-        font-size: 0.78rem !important;
+        flex: 0 0 auto !important;
+        width: 56px !important;
+        min-width: 56px !important;
+        padding: 0.32rem 1.15rem 0.32rem 0.4rem !important;
+        font-size: 0.72rem !important;
+        background-position: right 0.28rem center !important;
+        background-size: 10px 8px !important;
+      }
+
+      /* Row 2: Scrubber slider + counter at bottom */
+      .mobile-bottom-dock > div:last-child {
+        margin-top: 5px !important;
+        gap: 6px !important;
+        width: 100% !important;
+      }
+
+      .mobile-bottom-dock #stepScrubber {
+        height: 14px !important;
+      }
+
+      .mobile-bottom-dock #stepCounter {
+        font-size: 0.68rem !important;
+        padding: 2px 6px !important;
+        flex-shrink: 0 !important;
       }
 
       /* Optimize visualization canvas & banners for mobile clarity */
       main.container-fluid {
         padding-top: 8px !important;
-        padding-left: 10px !important;
-        padding-right: 10px !important;
+        padding-left: 8px !important;
+        padding-right: 8px !important;
       }
 
       .step-banner {
-        padding: 0.65rem 0.9rem !important;
+        padding: 0.6rem 0.85rem !important;
       }
       #stepTitle {
-        font-size: 0.86rem !important;
+        font-size: 0.84rem !important;
       }
       #stepDetail {
-        font-size: 0.78rem !important;
-        padding: 0.45rem 0.9rem !important;
+        font-size: 0.76rem !important;
+        padding: 0.42rem 0.85rem !important;
       }
 
       .canvas-wrap {
-        height: 295px !important;
-        padding: 16px 10px 48px !important;
+        height: 280px !important;
+        padding: 14px 8px 46px !important;
       }
 
       .bars-stage {
@@ -180,9 +248,13 @@
         left: 8px !important;
         right: 8px !important;
         padding: 4px 8px !important;
-        font-size: 0.68rem !important;
+        font-size: 0.66rem !important;
         gap: 8px !important;
         justify-content: center;
+      }
+
+      .step-log {
+        max-height: 170px !important;
       }
 
       .stat-box {
@@ -276,7 +348,7 @@
       setDrawerOpen(!isOpen);
     });
 
-    // Auto-collapse floating input drawer after clicking Build/Insert/Preset on mobile
+    // Auto-collapse floating input drawer after clicking Build/Random on mobile
     topControlCard.addEventListener("click", (e) => {
       if (window.innerWidth > MOBILE_BP) return;
       const btn = e.target.closest("button");
