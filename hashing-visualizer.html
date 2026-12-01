@@ -165,12 +165,54 @@
       background: var(--bg-subtle);
       border: 1px solid var(--border-light);
       border-radius: 12px;
-      padding: 8px 14px;
+      padding: 10px 16px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 0.84rem;
       font-weight: 600;
       color: var(--text-primary);
       text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+      max-width: 720px;
+    }
+    .formula-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .formula-tag {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(0, 113, 227, 0.1);
+      color: var(--apple-blue);
+    }
+    .formula-tag.value-tag {
+      background: rgba(52, 199, 89, 0.14);
+      color: #1f8a3d;
+    }
+    .formula-vars {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+    .formula-var-chip {
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 2px 8px;
     }
 
     .hash-grid {
@@ -472,15 +514,52 @@
       return (h + offset) % m;
     }
 
-    function formulaText(k, i) {
-      if (k === null) {
-        return isLinear ? `h(k, i) = (k mod ${m} + i) mod ${m}` : `h(k, i) = (k mod ${m} + i²) mod ${m}`;
+    function formulaData(k, i) {
+      const symbolic = isLinear
+        ? "h(k, i) = (k mod m + i) mod m"
+        : "h(k, i) = (k mod m + i²) mod m";
+      if (k === null || k === undefined) {
+        return {
+          symbolic,
+          substituted: `h(k, i) = (k mod ${m} + ${isLinear ? "i" : "i²"}) mod ${m}`,
+          vars: [`m = ${m}`]
+        };
       }
       const h = baseHash(k);
+      const offset = isLinear ? i : i * i;
       const idx = probeIndex(k, i);
-      return isLinear
-        ? `h(${k}, ${i}) = (${h} + ${i}) mod ${m} = ${idx}`
-        : `h(${k}, ${i}) = (${h} + ${i}²) mod ${m} = (${h} + ${i * i}) mod ${m} = ${idx}`;
+      const substituted = isLinear
+        ? `h(${k}, ${i}) = (${k} mod ${m} + ${i}) mod ${m} = (${h} + ${i}) mod ${m} = ${idx}`
+        : `h(${k}, ${i}) = (${k} mod ${m} + ${i}²) mod ${m} = (${h} + ${offset}) mod ${m} = ${idx}`;
+      const vars = [
+        `k = ${k}`,
+        `m = ${m}`,
+        `i = ${i}`,
+        `k mod m = ${h}`,
+        isLinear ? `offset = ${i}` : `i² = ${offset}`,
+        `slot = [${idx}]`
+      ];
+      return { symbolic, substituted, vars };
+    }
+
+    function renderFormulaBar(f) {
+      const data = typeof f === "string"
+        ? { symbolic: isLinear ? "h(k, i) = (k mod m + i) mod m" : "h(k, i) = (k mod m + i²) mod m", substituted: f, vars: [`m = ${m}`] }
+        : f;
+      const varsHtml = (data.vars || [])
+        .map((v) => `<span class="formula-var-chip">${v}</span>`)
+        .join("");
+      formulaBar.innerHTML = `
+        <div class="formula-row">
+          <span class="formula-tag">Formula</span>
+          <span>${data.symbolic}</span>
+        </div>
+        <div class="formula-row">
+          <span class="formula-tag value-tag">Value</span>
+          <span>${data.substituted}</span>
+        </div>
+        <div class="formula-vars">${varsHtml}</div>
+      `;
     }
 
     function pushStep(arr, phase, title, detail, opts = {}) {
@@ -489,7 +568,7 @@
         title,
         detail,
         table: [...table],
-        formula: opts.formula || formulaText(null, 0),
+        formula: opts.formula || formulaData(null, 0),
         probeIdx: opts.probeIdx ?? -1,
         probeStep: opts.probeStep ?? -1,
         collisionIdx: opts.collisionIdx ?? -1,
@@ -504,7 +583,7 @@
       for (let i = 0; i < m; i++) {
         const idx = probeIndex(k, i);
         totalProbes++;
-        const f = formulaText(k, i);
+        const f = formulaData(k, i);
         const cur = table[idx];
 
         if (cur === null) {
@@ -555,10 +634,13 @@
       if (firstTombstone !== -1) {
         table[firstTombstone] = k;
         pushStep(rec, "insert", `Inserted ${k} at tombstone [${firstTombstone}]`, `Placed ${k} into remembered DEL slot.`, {
+          formula: formulaData(k, m - 1),
           successIdx: firstTombstone
         });
       } else {
-        pushStep(rec, "collision", `Failed to insert ${k}`, `Table full or probe cycle exhausted after ${m} probes.`);
+        pushStep(rec, "collision", `Failed to insert ${k}`, `Table full or probe cycle exhausted after ${m} probes.`, {
+          formula: formulaData(k, m - 1)
+        });
       }
     }
 
@@ -568,7 +650,12 @@
       totalProbes = 0;
       totalCollisions = 0;
       const rec = [];
-      pushStep(rec, "info", "Empty Hash Table", `Initialized table of size m = ${m} (${isLinear ? "Linear" : "Quadratic"} Probing).`);
+      const initDetail = nums.length
+        ? `Initialized table of size m = ${m} (${isLinear ? "Linear" : "Quadratic"} Probing). Click ▶ Start to insert ${nums.length} key(s).`
+        : `Initialized empty table of size m = ${m} (${isLinear ? "Linear" : "Quadratic"} Probing).`;
+      pushStep(rec, "info", "Empty Hash Table", initDetail, {
+        formula: nums.length ? formulaData(nums[0], 0) : formulaData(null, 0)
+      });
       for (const k of nums) {
         insertKeySteps(k, rec);
       }
@@ -602,7 +689,7 @@
       stepTitle.textContent = s.title;
       stepDetail.textContent = s.detail;
       modePill.textContent = `${isLinear ? "Linear" : "Quadratic"} Probing · m = ${m}`;
-      formulaBar.textContent = s.formula;
+      renderFormulaBar(s.formula);
 
       const occupied = s.table.filter((v) => v !== null && v !== TOMBSTONE).length;
       loadStat.textContent = `${Math.round((occupied / m) * 100)}%`;
@@ -709,11 +796,11 @@
       if (k === null) return;
       stopPlayback();
       const rec = [];
-      pushStep(rec, "info", `Insert Key ${k}`, `Starting ${isLinear ? "Linear" : "Quadratic"} probe for key ${k}.`, {
-        formula: formulaText(k, 0)
+      pushStep(rec, "info", `Insert Key ${k}`, `Ready to run ${isLinear ? "Linear" : "Quadratic"} probe for key ${k}. Click ▶ Start to animate.`, {
+        formula: formulaData(k, 0)
       });
       insertKeySteps(k, rec);
-      applySteps(rec, true);
+      applySteps(rec, false);
     });
 
     searchBtn.addEventListener("click", () => {
@@ -721,11 +808,14 @@
       if (k === null) return;
       stopPlayback();
       const rec = [];
+      pushStep(rec, "info", `Search Key ${k}`, `Ready to search for key ${k} using ${isLinear ? "Linear" : "Quadratic"} probing. Click ▶ Start to animate.`, {
+        formula: formulaData(k, 0)
+      });
       let found = false;
       for (let i = 0; i < m; i++) {
         const idx = probeIndex(k, i);
         totalProbes++;
-        const f = formulaText(k, i);
+        const f = formulaData(k, i);
         const cur = table[idx];
         if (cur === k) {
           pushStep(rec, "found", `Found ${k} at slot [${idx}]`, `Matched after ${i + 1} probe(s).`, {
@@ -752,9 +842,11 @@
         });
       }
       if (!found) {
-        pushStep(rec, "info", `Key ${k} not found`, `Checked all ${m} probe positions.`);
+        pushStep(rec, "info", `Key ${k} not found`, `Checked all ${m} probe positions.`, {
+          formula: formulaData(k, m - 1)
+        });
       }
-      applySteps(rec, true);
+      applySteps(rec, false);
     });
 
     deleteBtn.addEventListener("click", () => {
@@ -762,11 +854,14 @@
       if (k === null) return;
       stopPlayback();
       const rec = [];
+      pushStep(rec, "info", `Delete Key ${k}`, `Ready to delete key ${k} using ${isLinear ? "Linear" : "Quadratic"} probing. Click ▶ Start to animate.`, {
+        formula: formulaData(k, 0)
+      });
       let done = false;
       for (let i = 0; i < m; i++) {
         const idx = probeIndex(k, i);
         totalProbes++;
-        const f = formulaText(k, i);
+        const f = formulaData(k, i);
         const cur = table[idx];
         if (cur === k) {
           table[idx] = TOMBSTONE;
@@ -793,8 +888,12 @@
           probeStep: i
         });
       }
-      if (!done) pushStep(rec, "info", `Key ${k} not found`, `Checked all ${m} probe positions.`);
-      applySteps(rec, true);
+      if (!done) {
+        pushStep(rec, "info", `Key ${k} not found`, `Checked all ${m} probe positions.`, {
+          formula: formulaData(k, m - 1)
+        });
+      }
+      applySteps(rec, false);
     });
 
     buildBtn.addEventListener("click", () => {
@@ -815,7 +914,7 @@
         nums.push(n);
       }
       inputError.classList.add("d-none");
-      runBatchBuild(nums, true);
+      runBatchBuild(nums, false);
     });
 
     clearBtn.addEventListener("click", () => {
@@ -865,9 +964,8 @@
       }
     });
 
-    // Initial load without auto-playing
+    // Initial load without auto-playing (stays at step 0 until user clicks Start)
     runBatchBuild([50, 700, 76, 85, 92, 73, 101], false);
-    renderStep(steps.length - 1);
   </script>
   <script src="mobile-enhancer.js"></script>
 </body>
